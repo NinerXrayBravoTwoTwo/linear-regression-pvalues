@@ -24,7 +24,7 @@ public partial class Regression
     /// <param name="transform">The transforms to apply.</param>
     public Regression(CurveTransform transform) : this()
     {
-        ArgumentNullException.ThrowIfNull(transform);
+        if (transform is null) throw new ArgumentNullException(nameof(transform));
         _transform = transform;
     }
 
@@ -119,7 +119,7 @@ public partial class Regression
         var inverse = _transform.InverseX;
         if (inverse is null) return double.NaN;
         var slope = Slope;
-        if (slope == 0 || !double.IsFinite(slope)) return double.NaN;
+        if (slope == 0 || !Num.IsFinite(slope)) return double.NaN;
         var linear = CenterX + (_transform.Y(y) - CenterY) / slope;
         return Finite(inverse(linear));
     }
@@ -131,9 +131,9 @@ public partial class Regression
     private double PredictLinearY(double xTransformed)
     {
         var slope = Slope;
-        if (!double.IsFinite(slope) || !double.IsFinite(xTransformed)) return double.NaN;
+        if (!Num.IsFinite(slope) || !Num.IsFinite(xTransformed)) return double.NaN;
         return CenterY + slope * (xTransformed - CenterX);
     }
 
-    private static double Finite(double v) => double.IsFinite(v) ? v : double.NaN;
+    private static double Finite(double v) => Num.IsFinite(v) ? v : double.NaN;
 }

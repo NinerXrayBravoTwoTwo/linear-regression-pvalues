@@ -26,10 +26,16 @@ dominated the sums (for example $x = 0$ added to data near $10^6$, where it adds
 against a true $S_{xx}$ of about $10^{-3}$), plain doubles keep only about 16 digits of that $10^{12}$, and the
 subtraction leaves mostly rounding error (issue #14). The streaming means, $S_{xx}$, $S_{yy}$ and $S_{xy}$ are therefore
 held as double-double values (an unevaluated sum of two doubles, about 32 digits) and updated with error-free
-TwoSum/FMA products, so an `Add` followed by `Dec` of the same point restores the statistics to full double
+TwoSum/two-product error-free transforms, so an `Add` followed by `Dec` of the same point restores the statistics to full double
 precision. The remaining limit: removing a point whose contribution exceeds the remaining $S_{xx}$ by more than
 about $10^{16}$ loses digits in proportion. For example, a point at $x = 10^{12}$ against $S_{xx} = 10^{-3}$ keeps about 6 digits.
 Add and Dec cost about 3 times as much as with plain doubles (about 70 ns instead of 25 ns per point).
+
+The error-free product uses the hardware fused multiply-add (`Math.FusedMultiplyAdd`) on net8.0 and net10.0. That method
+does not exist on netstandard2.0, which uses Dekker's algorithm (Veltkamp split, no FMA). Both give the exact rounding
+error of the product, so every statistic is bit-for-bit the same on all three targets. They differ only for products
+that underflow (|a·b| below about $10^{-280}$), where the FMA form keeps the subnormal bits; the library never multiplies
+values that small. The Dekker form is compiled everywhere and tested against the FMA form.
 
 ## Descriptive statistics (sample, n − 1)
 

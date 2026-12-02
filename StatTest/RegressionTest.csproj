@@ -18,8 +18,24 @@
     <PackageReference Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- Normal run: test the library build that matches each test target (net8.0, net10.0).
+       netstandard2.0 cannot host tests, so it is tested through the same test assemblies, in two steps:
+         dotnet build -c Release -p:LibraryTfm=netstandard2.0 -no-incremental
+         dotnet test  -c Release -p:LibraryTfm=netstandard2.0 -no-build
+       (written with a double dash in a shell). Both test targets then run against LinearRegression's
+       netstandard2.0 build; outputs go to bin-netstandard2.0. LIB_NETSTANDARD20 is defined for the few
+       tests of APIs that netstandard2.0 does not have. -->
+  <PropertyGroup Condition="'$(LibraryTfm)' != ''">
+    <BaseOutputPath>bin-$(LibraryTfm)\</BaseOutputPath>
+    <DefineConstants Condition="'$(LibraryTfm)' == 'netstandard2.0'">$(DefineConstants);LIB_NETSTANDARD20</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(LibraryTfm)' == ''">
     <ProjectReference Include="..\LinearRegression\LinearRegression.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(LibraryTfm)' != ''">
+    <ProjectReference Include="..\LinearRegression\LinearRegression.csproj" SetTargetFramework="TargetFramework=$(LibraryTfm)" />
   </ItemGroup>
 
   <ItemGroup>

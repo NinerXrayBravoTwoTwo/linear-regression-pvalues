@@ -126,7 +126,7 @@ public partial class RegressionPvalue
         var fit = inverse(linear.Fit);
         var a = inverse(linear.Lower);
         var b = inverse(linear.Upper);
-        if (!double.IsFinite(fit) || !double.IsFinite(a) || !double.IsFinite(b))
+        if (!Num.IsFinite(fit) || !Num.IsFinite(a) || !Num.IsFinite(b))
             return (double.NaN, double.NaN, double.NaN);
 
         return (fit, Math.Min(a, b), Math.Max(a, b));

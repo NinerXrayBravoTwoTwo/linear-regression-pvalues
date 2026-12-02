@@ -28,7 +28,7 @@ public partial class RegressionPvalue
             var meanX = CenterX;
             var s2 = ResidualSumOfSquares / (n - 2);
             var se = Math.Sqrt(s2 * (1.0 / n + meanX * meanX / sxx));
-            return double.IsFinite(se) ? se : double.NaN;
+            return Num.IsFinite(se) ? se : double.NaN;
         }
     }
 
@@ -51,19 +51,19 @@ public partial class RegressionPvalue
                 return double.NaN;
 
             var intercept = YIntercept;
-            if (!double.IsFinite(intercept))
+            if (!Num.IsFinite(intercept))
                 return double.NaN;
 
             if (se == 0)
                 return intercept == 0 ? double.NaN : 0.0; // perfect fit: p = 0 is valid unless t = 0/0
 
             var t = intercept / se;
-            if (!double.IsFinite(t))
+            if (!Num.IsFinite(t))
                 return double.NaN;
 
             double degreesOfFreedom = DataPoints.Count() - 2;
             var p = 2 * new StudentT(0, 1, degreesOfFreedom).CumulativeDistribution(-Math.Abs(t));
-            return double.IsNaN(p) ? double.NaN : Math.Clamp(p, 0.0, 1.0);
+            return double.IsNaN(p) ? double.NaN : Num.Clamp(p, 0.0, 1.0);
         }
     }
 
@@ -81,7 +81,7 @@ public partial class RegressionPvalue
     {
         var se = InterceptStandardError;
         var intercept = YIntercept;
-        if (double.IsNaN(se) || !double.IsFinite(intercept) || !(confidenceLevel > 0 && confidenceLevel < 1))
+        if (double.IsNaN(se) || !Num.IsFinite(intercept) || !(confidenceLevel > 0 && confidenceLevel < 1))
             return (double.NaN, double.NaN);
 
         if (se == 0)

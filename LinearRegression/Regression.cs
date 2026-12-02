@@ -269,7 +269,7 @@ public partial class Regression
     /// </remarks>
     public Regression Merge(Regression other)
     {
-        ArgumentNullException.ThrowIfNull(other);
+        if (other is null) throw new ArgumentNullException(nameof(other));
 
         var a = this;
         var b = other;
@@ -338,7 +338,7 @@ public partial class Regression
 
         if (_streamingValid)
         {
-            if (double.IsFinite(x) && double.IsFinite(y) && N >= 1)
+            if (Num.IsFinite(x) && Num.IsFinite(y) && N >= 1)
             {
                 if (N == 1)
                 {
@@ -410,7 +410,7 @@ public partial class Regression
 
         if (!_streamingValid) return;
 
-        if (!double.IsFinite(x) || !double.IsFinite(y) || N < 0)
+        if (!Num.IsFinite(x) || !Num.IsFinite(y) || N < 0)
         {
             _streamingValid = false;
             return;

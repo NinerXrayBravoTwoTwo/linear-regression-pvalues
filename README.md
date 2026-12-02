@@ -37,14 +37,18 @@ dotnet add package LinearRegression.Pvalues
 
 Or from source: clone this repository and add a project reference to `LinearRegression/LinearRegression.csproj`.
 
-Requirements: .NET 8 or later (the package targets `net8.0` and `net10.0`). Building from source needs the .NET 10 SDK (see `global.json`). The only dependency is [MathNet.Numerics](https://numerics.mathdotnet.com/) 5.0
-(for the Student t distribution), which NuGet installs for you.
+Requirements: the package targets `net8.0`, `net10.0` and `netstandard2.0` (so it also runs on .NET Framework 4.6.1+ and other netstandard2.0 platforms). Building from source needs the .NET 10 SDK (see `global.json`). The only dependency, on every target, is [MathNet.Numerics](https://numerics.mathdotnet.com/) 5.0
+(for the Student t distribution), which NuGet installs for you. The netstandard2.0 build adds no other package; its only difference is that the span overloads (below) are not available there, because `Span<T>` would need the `System.Memory` package. Results are bit-for-bit the same on all targets.
 
 Build and test:
 
 ```bash
 dotnet build
 dotnet test                      # net8.0 and net10.0, via Microsoft.Testing.Platform (global.json)
+
+# The same tests against the netstandard2.0 build of the library (it cannot host tests itself):
+dotnet build -c Release -p:LibraryTfm=netstandard2.0 --no-incremental
+dotnet test -c Release -p:LibraryTfm=netstandard2.0 --no-build
 dotnet test --coverage --coverage-output-format cobertura   # code coverage, written under TestResults/
 ```
 
@@ -120,6 +124,15 @@ foreach (var pt in pr.Residuals())
                       $"leverage {pt.Leverage:F2}, Cook's D {pt.CooksDistance:F3}");
 var growthResiduals = growth.CurveResiduals();    // X, Y, Fit, Residual in original units (people);
                                                   // Standardized, Studentized, Leverage, Cook's D are from the ln y fit
+
+// 7. Parallel arrays or spans instead of a list of tuples (net8.0 and net10.0): same results as the list
+//    constructors, without building the tuple list first. Lengths must match (ArgumentException otherwise).
+double[] xs = { 1, 2, 3, 4, 5 };
+double[] ys = { 2, 3, 5, 4, 6 };
+var fromSpans = new RegressionPvalue(xs, ys);                        // = new RegressionPvalue(data)
+var curveFromSpans = new RegressionPvalue(xs, ys, CurveFit.Power);   // raw values in, transformed points stored
+var withIds = new RegressionPvalue(new[] { "a", "b", "c", "d", "e" }, xs, ys);
+fromSpans.AddRange(new double[] { 6, 7 }, new double[] { 7, 9 });    // same as Add(x, y) for each pair
 ```
 
 ### Experimental: q-values (false discovery rate)
@@ -157,6 +170,7 @@ arguments are methods.
 | `VarianceXPopulation`, `VarianceYPopulation`, `StdDevXPopulation`, `StdDevYPopulation` | properties | population (N), Excel `VAR.P` / `STDEV.P`, numpy `ddof=0`; 0 for one point; NaN when N < 1 |
 | `Slope`, `YIntercept`, `Correlation`, `RSquared` | properties | NaN when undefined (N < 2, no variation in x, ...) |
 | `IsNaN` | property | true when any core statistic is NaN |
+| `Regression(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)`, `Regression(xs, ys, CurveFit)`, `Regression(xs, ys, CurveTransform)`, `AddRange(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)` | constructors, method | net8.0 and net10.0 only. Same results as the tuple-list constructors (exactly); `ArgumentException` when the lengths differ, and `AddRange` then adds nothing. Arrays convert to spans implicitly |
 | `Regression(CurveFit)`, `Regression(CurveTransform)`, `Regression(IEnumerable<(double x, double y)>, CurveFit)`, `Regression(IEnumerable<(double x, double y)>, CurveTransform)` | constructors | curve fit on raw points; `Add`/`Dec` then take raw x, y and apply the transform. `CurveFit.Custom` throws `ArgumentOutOfRangeException` (use a `CurveTransform`) |
 | `Curve`, `Transform` | properties | the `CurveFit` (Linear unless chosen) and its `CurveTransform`. With a curve, every other statistic (sums, means, min/max, `Slope`, `YIntercept`, `Correlation`, `RSquared`) describes the **linearized** fit, e.g. on (x, ln y) |
 | `CurveB`, `CurveM` | properties | b and m of the curve in original form: `CurveB` = e^`YIntercept` for Exponential and Power, else `YIntercept`; `CurveM` = `Slope` |
@@ -170,6 +184,7 @@ arguments are methods.
 | `RegressionPvalue()` | constructor | empty instance |
 | `RegressionPvalue(List<(double x, double y)>)` | constructor | |
 | `RegressionPvalue(List<(string id, double x, double y)>)` | constructor | ids line up with points; need not be unique |
+| `RegressionPvalue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)`, `RegressionPvalue(ReadOnlySpan<string> ids, xs, ys)`, and the same with a trailing `CurveFit` or `CurveTransform`; `RegressionQValue(xs, ys)`, `RegressionQValue(ids, xs, ys)` | constructors | net8.0 and net10.0 only. Equal to the list constructors exactly, `DataPoints` included; `ArgumentException` when the lengths differ |
 | `DataPoints`, `IdPoints` | properties | `IEnumerable<...>`; use `.ElementAt(i)`. `Add`/`Dec` keep these aligned with the running sums (and with each other when ids are in use). `Add(id, x, y)` / `Dec(id, x, y)` when you want to attach or match an id |
 | `DataPointsCount()` | method | |
 | `PValue` | property | two-tailed t-test of slope ≠ 0, in [0, 1]; cached after first read; **NaN when invalid**: n < 3, any NaN or ±∞ point, no variation in x, or no variation in y. Never 1 or ∞ as a stand-in, never throws. A perfect fit with non-zero slope gives 0 |
@@ -218,7 +233,7 @@ Some names are traditional rather than modern (for example `Sx2` for Σx²). Old
 | `StatTest/` | xUnit tests |
 | `docs/MATH.md` | formulas and a worked example |
 | `CHANGELOG.md` | release notes |
-| `.github/workflows/ci.yml` | build and test (Release, net8.0 + net10.0) on pull requests and pushes to `main` |
+| `.github/workflows/ci.yml` | build and test (Release, net8.0 + net10.0, and the same tests against the netstandard2.0 build) and a pack check, on pull requests and pushes to `main` |
 | `.github/workflows/publish.yml` | publish to nuget.org with Trusted Publishing, then create the GitHub release |
 
 ## Releasing
