@@ -12,37 +12,45 @@ namespace LinearRegression;
 ///     result is <see cref="double.NaN" />. The formulas are in docs/MATH.md.
 /// </summary>
 /// <remarks>
-///     The points are copied once, at construction. <see cref="Regression.Add(double, double)" /> and
-///     <see cref="Regression.Dec(double, double)" /> change the running sums but not <see cref="DataPoints" />,
-///     so the residual-based results (p-values, standard errors, intervals) assume the points are unchanged.
+///     The points are copied at construction and then kept in step with the running sums:
+///     <see cref="Regression.Add(double, double)" /> appends to <see cref="DataPoints" /> and
+///     <see cref="Regression.Dec(double, double)" /> removes one matching stored point, so residual-based
+///     results (p-values, standard errors, intervals, residuals) stay consistent with the current point set.
 /// </remarks>
 [Serializable]
 public partial class RegressionPvalue : Regression
 {
     /// <summary>
-    ///     True when any x or y passed to the constructor was NaN. Set once at construction; the tests then
-    ///     return <see cref="double.NaN" />.
+    ///     True when any stored x or y is NaN. Updated by <see cref="Add(double, double)" /> and
+    ///     <see cref="Dec(double, double)" />; the tests then return <see cref="double.NaN" />.
     /// </summary>
     protected bool IsDataContainsNan;
 
     /// <summary>
-    ///     True when any x or y passed to the constructor was +∞ or −∞. Set once at construction; the tests then
-    ///     return <see cref="double.NaN" />.
+    ///     True when any stored x or y is +∞ or −∞. Updated by <see cref="Add(double, double)" /> and
+    ///     <see cref="Dec(double, double)" />; the tests then return <see cref="double.NaN" />.
     /// </summary>
     protected bool IsDataContainsInf;
 
+    // Mutable copies, same order. DataPoints holds linearized (transformed) coordinates for a curve fit.
+    private readonly List<(double x, double y)> _dataPoints = [];
+    private readonly List<string> _idPoints = [];
+
     /// <summary>
-    ///     The (x, y) points, copied from the constructor argument (later changes to the caller's list do not
-    ///     affect it). Used for the residual sum of squares behind the p-values, standard errors and intervals.
+    ///     The (x, y) points, in insertion order. Copied from the constructor argument (later changes to the
+    ///     caller's list do not affect it). <see cref="Add(double, double)" /> appends a point and
+    ///     <see cref="Dec(double, double)" /> removes one matching occurrence, so this stays aligned with the
+    ///     running sums. For a curve fit the stored coordinates are the transformed values (for example (x, ln y)).
     ///     Use <c>.ElementAt(i)</c> for one point.
     /// </summary>
-    public IEnumerable<(double x, double y)> DataPoints { get; init; }
+    public IEnumerable<(double x, double y)> DataPoints => _dataPoints;
 
     /// <summary>
     ///     Optional ids, one per point and in the same order as <see cref="DataPoints" />; empty when the instance
-    ///     was built without ids. Ids need not be unique.
+    ///     has no ids. Ids need not be unique. When this list is in use it stays the same length as
+    ///     <see cref="DataPoints" /> through <see cref="Add(double, double)" /> and <see cref="Dec(double, double)" />.
     /// </summary>
-    public IEnumerable<string> IdPoints { get; init; }
+    public IEnumerable<string> IdPoints => _idPoints;
 
     /// <summary>
     ///     Initialize an empty instance with no points. Every test result (<see cref="PValue" />, intervals,
@@ -50,8 +58,6 @@ public partial class RegressionPvalue : Regression
     /// </summary>
     public RegressionPvalue()
     {
-        DataPoints = [];
-        IdPoints = [];
     }
 
     /// <summary>
@@ -63,10 +69,7 @@ public partial class RegressionPvalue : Regression
     /// a Y value.</param>
     public RegressionPvalue(List<(double x, double y)> dataPoints) : base(dataPoints.Select(tuple => (tuple.x, tuple.y)))
     {
-        DataPoints = dataPoints.Select(tuple => (tuple.x, tuple.y)).ToArray(); // copy: caller may change the list later
-        IdPoints = [];
-        IsDataContainsNan = dataPoints.Any(item => item.x is double.NaN || item.y is double.NaN);
-        IsDataContainsInf = dataPoints.Any(item => double.IsInfinity(item.x) || double.IsInfinity(item.y));
+        // DataPoints, NaN/Inf flags and min/max are filled by the Add override during the base constructor.
     }
 
     /// <summary>
@@ -79,22 +82,16 @@ public partial class RegressionPvalue : Regression
     /// a Y value.</param>
     public RegressionPvalue(List<(string id, double x, double y)> dataPoints) : base(dataPoints.Select(tuple => (tuple.x, tuple.y)))
     {
-        DataPoints = dataPoints.Select(tuple => (tuple.x, tuple.y)).ToArray(); // copy: caller may change the list later
-        IdPoints = dataPoints.Select(tuple => tuple.id).ToArray();
-        IsDataContainsNan = dataPoints.Any(item => item.x is double.NaN || item.y is double.NaN);
-        IsDataContainsInf = dataPoints.Any(item => double.IsInfinity(item.x) || double.IsInfinity(item.y));
+        // DataPoints are filled by the Add override during the base constructor; ids are not, so copy them here.
+        _idPoints.AddRange(dataPoints.Select(tuple => tuple.id));
     }
 
     /// <summary>
-    ///     Number of stored points in <see cref="DataPoints" />. Equals <see cref="Regression.N" /> unless
-    ///     <see cref="Regression.Add(double, double)" /> or <see cref="Regression.Dec(double, double)" /> was called
-    ///     after construction.
+    ///     Number of stored points in <see cref="DataPoints" />. Equals <see cref="Regression.N" /> after any
+    ///     sequence of <see cref="Add(double, double)" /> and <see cref="Dec(double, double)" />.
     /// </summary>
     /// <returns>The number of stored (x, y) points.</returns>
-    public int DataPointsCount()
-    {
-        return DataPoints.Count();
-    }
+    public int DataPointsCount() => _dataPoints.Count;
 
     /// <summary>
     ///     The <see cref="Regression.ToString" /> summary followed by the slope p-value, or "n/a" when the

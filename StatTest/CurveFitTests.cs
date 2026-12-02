@@ -177,14 +177,17 @@ public class CurveFitTests
     }
 
     [Fact]
-    public void RegressionPvalue_EmptyCurveCtor_StreamsSumsButNoTests()
+    public void RegressionPvalue_EmptyCurveCtor_AddStoresPointsAndEnablesTests()
     {
         var r = new RegressionPvalue(CurveFit.Exponential);
         foreach (var (x, y) in Census) r.Add(x, y);
         AssertRelative(0.0001716447350238849, r.CurveB);
         AssertRelative(314510828.7531725, r.PredictY(2000));
-        Assert.Equal(0, r.DataPointsCount()); // documented limitation: Add does not store points
-        Assert.True(double.IsNaN(r.PValue));
+        Assert.Equal(Census.Count, r.DataPointsCount());
+        Assert.Equal(r.N, r.DataPointsCount());
+        var fresh = new RegressionPvalue(Census, CurveFit.Exponential);
+        AssertRelative(fresh.PValue, r.PValue, 1e-12);
+        Assert.Equal(fresh.DataPoints, r.DataPoints);
     }
 
     [Fact]
