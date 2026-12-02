@@ -5,6 +5,9 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Build and release
+- Dependabot: monthly NuGet and GitHub Actions updates, with minor and patch updates grouped into one PR per ecosystem.
+
 ### Fixed
 - `RegressionPvalue.Add` / `Dec` now keep `DataPoints` (and `IdPoints`, when in use) in step with the running sums,
   so `PValue`, intervals, `Residuals` and `CurveResiduals` match a fresh instance built from the resulting point set.
