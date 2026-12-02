@@ -29,9 +29,9 @@ public partial class RegressionPvalue
     ///     <para>Fit is ȳ + m·(x − x̄), the same value as <see cref="MeanResponseInterval" />, and the residual is
     ///     computed from centred values so that the squared residuals add up exactly to the RSS behind the p-value.</para>
     ///     <para>Like the other residual-based results this uses <see cref="DataPoints" /> together with the
-    ///     fitted line, so <see cref="Regression.Add(double, double)" /> and <see cref="Regression.Dec(double, double)" />
-    ///     after construction (which change the running sums but not <see cref="DataPoints" />) make it
-    ///     inconsistent: build a new instance instead. For a curve fit, <see cref="DataPoints" /> holds the transformed points,
+    ///     fitted line. <see cref="Add(double, double)" /> and <see cref="Dec(double, double)" /> keep the stored
+    ///     points and the sums in step, so the residuals match a fresh instance built from the resulting point set.
+    ///     For a curve fit, <see cref="DataPoints" /> holds the transformed points,
     ///     so these are residuals of the linearized fit (for example ln y for an exponential fit); use
     ///     <see cref="CurveResiduals" /> for residuals in original units.</para>
     ///     <para>Matches statsmodels <c>OLS.resid</c> and <c>get_influence()</c>: <c>resid_studentized_internal</c>,

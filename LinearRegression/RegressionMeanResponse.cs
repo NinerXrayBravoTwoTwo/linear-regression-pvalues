@@ -27,8 +27,8 @@ public partial class RegressionPvalue
     ///     <see cref="PredictionInterval"/> for that wider interval. Matches statsmodels
     ///     <c>OLS.get_prediction(x).summary_frame</c> columns <c>mean</c>, <c>mean_ci_lower</c>
     ///     and <c>mean_ci_upper</c>. Like the other residual-based results, this uses
-    ///     <see cref="DataPoints"/>, so <see cref="Regression.Add(double, double)"/> and
-    ///     <see cref="Regression.Dec(double, double)"/> after construction are not reflected.
+    ///     <see cref="DataPoints"/>; <see cref="Add(double, double)"/> and
+    ///     <see cref="Dec(double, double)"/> keep the stored points and the sums in step.
     /// </remarks>
     public (double Fit, double Lower, double Upper) MeanResponseInterval(double x, double confidenceLevel = 0.95) =>
         FittedYInterval(x, confidenceLevel, includeObservationVariance: false);
@@ -51,8 +51,8 @@ public partial class RegressionPvalue
     ///     variance of a new observation (the extra 1 under the square root). Matches statsmodels
     ///     <c>OLS.get_prediction(x).summary_frame</c> columns <c>mean</c>, <c>obs_ci_lower</c>
     ///     and <c>obs_ci_upper</c>. Like the other residual-based results, this uses
-    ///     <see cref="DataPoints"/>, so <see cref="Regression.Add(double, double)"/> and
-    ///     <see cref="Regression.Dec(double, double)"/> after construction are not reflected.
+    ///     <see cref="DataPoints"/>; <see cref="Add(double, double)"/> and
+    ///     <see cref="Dec(double, double)"/> keep the stored points and the sums in step.
     /// </remarks>
     public (double Fit, double Lower, double Upper) PredictionInterval(double x, double confidenceLevel = 0.95) =>
         FittedYInterval(x, confidenceLevel, includeObservationVariance: true);

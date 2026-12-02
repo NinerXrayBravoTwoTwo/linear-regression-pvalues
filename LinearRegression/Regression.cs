@@ -189,6 +189,20 @@ public partial class Regression
         MinX = o.MinX; MinY = o.MinY; MaxX = o.MaxX; MaxY = o.MaxY;
     }
 
+    /// <summary>
+    ///     Replace the running sums, streaming state and min/max with those of <paramref name="other"/>,
+    ///     leaving <see cref="Transform"/> unchanged.
+    /// </summary>
+    protected void CopySumsFrom(Regression other)
+    {
+        N = other.N;
+        _sx = other._sx; _sy = other._sy; _sx2 = other._sx2; _sy2 = other._sy2; _sxy = other._sxy;
+        _kx = other._kx; _ky = other._ky;
+        _meanX = other._meanX; _meanY = other._meanY; _m2X = other._m2X; _m2Y = other._m2Y; _cXY = other._cXY;
+        _streamingValid = other._streamingValid;
+        MinX = other.MinX; MinY = other.MinY; MaxX = other.MaxX; MaxY = other.MaxY;
+    }
+
     private void ResetStreaming()
     {
         _kx = _ky = 0;
@@ -196,22 +210,37 @@ public partial class Regression
     }
 
     /// <summary>
-    ///     Maximum Value of X (note; this is not reversed in Dec method)
+    ///     Restore min/max to the values of an empty instance (Min = <see cref="double.MaxValue"/>,
+    ///     Max = <see cref="double.MinValue"/>).
+    /// </summary>
+    private void ResetExtrema()
+    {
+        MinX = double.MaxValue;
+        MinY = double.MaxValue;
+        MaxX = double.MinValue;
+        MaxY = double.MinValue;
+    }
+
+    /// <summary>
+    ///     Maximum value of X. Updated by <see cref="Add(double, double)"/>. After <see cref="Dec(double, double)"/>
+    ///     this is correct when the instance is empty, when the removed value was not the unique maximum, or on
+    ///     <see cref="RegressionPvalue"/> (which rescans the stored points). On a <see cref="Regression"/> that does
+    ///     not store points, removing the last occurrence of the current maximum leaves this unchanged.
     /// </summary>
     public double MaxX { get; set; }
 
     /// <summary>
-    ///     Minimum value of X (note; this is not reversed in Dec method)
+    ///     Minimum value of X. See <see cref="MaxX"/> for how <see cref="Dec(double, double)"/> updates extremes.
     /// </summary>
     public double MinX { get; set; }
 
     /// <summary>
-    ///     Maximum Value of Y (nte; this is not reversed in Dec method)
+    ///     Maximum value of Y. See <see cref="MaxX"/> for how <see cref="Dec(double, double)"/> updates extremes.
     /// </summary>
     public double MaxY { get; set; }
 
     /// <summary>
-    ///     Minimum value of Y (note; this is not reversed in Dec method)
+    ///     Minimum value of Y. See <see cref="MaxX"/> for how <see cref="Dec(double, double)"/> updates extremes.
     /// </summary>
     public double MinY { get; set; }
 
@@ -296,7 +325,7 @@ public partial class Regression
     ///     With a curve fit (<see cref="Curve" /> is not <see cref="CurveFit.Linear" />), pass the raw x and y;
     ///     the transform (for example ln y) is applied here before the sums are updated.
     /// </remarks>
-    public void Add(double x, double y)
+    public virtual void Add(double x, double y)
     {
         if (!_transform.IsIdentity) (x, y) = _transform.Apply(x, y);
 
@@ -360,11 +389,15 @@ public partial class Regression
     /// <param name="x">Previous X value of data.</param>
     /// <param name="y">Previous Y value of data.</param>
     /// <remarks>
-    ///     The streaming state is reversed exactly as Welford's update was applied. Removing a pair that was never
-    ///     added gives meaningless results, as before. With a curve fit, pass the same raw x and y that were
-    ///     added; the transform is applied again, as on the TI-59 ("reenter both the undesired x and y values").
+    ///     The streaming state is reversed exactly as Welford's update was applied. On a <see cref="Regression"/>
+    ///     that does not store points, removing a pair that was never added still subtracts from the sums and
+    ///     gives meaningless results, as before. On <see cref="RegressionPvalue"/>, a pair that is not in
+    ///     <see cref="RegressionPvalue.DataPoints"/> is a no-op (sums and stored points stay aligned; nothing
+    ///     throws). With a curve fit, pass the same raw x and y that were added; the transform is applied again,
+    ///     as on the TI-59 ("reenter both the undesired x and y values"). When the last point is removed, min and
+    ///     max are reset to the empty-instance values. See <see cref="MaxX"/> for the other min/max cases.
     /// </remarks>
-    public void Dec(double x, double y)
+    public virtual void Dec(double x, double y)
     {
         if (!_transform.IsIdentity) (x, y) = _transform.Apply(x, y);
 
@@ -386,6 +419,7 @@ public partial class Regression
         if (N == 0)
         {
             ResetStreaming();
+            ResetExtrema();
             return;
         }
 

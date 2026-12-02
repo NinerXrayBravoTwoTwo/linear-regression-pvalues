@@ -6,9 +6,8 @@ public partial class RegressionPvalue
 {
     /// <summary>
     ///     Initialize an empty instance that fits <paramref name="curve" />. Like <see cref="RegressionPvalue()" />,
-    ///     it has no stored points, so the tests are NaN; <see cref="Regression.Add(double, double)" /> (raw x, y)
-    ///     updates only the running sums (<see cref="Regression.Slope" />, <see cref="Regression.CurveB" />,
-    ///     <see cref="Regression.PredictY" /> and so on).
+    ///     it has no stored points, so the tests are NaN until points are added. <see cref="Add(double, double)" />
+    ///     takes raw x, y, applies the transform, and updates both the running sums and <see cref="DataPoints" />.
     /// </summary>
     /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
@@ -24,8 +23,6 @@ public partial class RegressionPvalue
     /// <param name="transform">The transforms to apply (built-in or custom).</param>
     public RegressionPvalue(CurveTransform transform) : base(transform)
     {
-        DataPoints = [];
-        IdPoints = [];
     }
 
     /// <summary>
@@ -53,12 +50,7 @@ public partial class RegressionPvalue
     /// <param name="transform">The transforms to apply (built-in or custom).</param>
     public RegressionPvalue(List<(double x, double y)> dataPoints, CurveTransform transform) : base(transform)
     {
-        var points = dataPoints.Select(p => transform.Apply(p.x, p.y)).ToArray();
-        foreach (var (x, y) in dataPoints) Add(x, y); // Add applies the transform
-        DataPoints = points;
-        IdPoints = [];
-        IsDataContainsNan = points.Any(p => double.IsNaN(p.x) || double.IsNaN(p.y));
-        IsDataContainsInf = points.Any(p => double.IsInfinity(p.x) || double.IsInfinity(p.y));
+        foreach (var (x, y) in dataPoints) Add(x, y); // Add applies the transform and stores the linearized point
     }
 
     /// <summary>
@@ -83,7 +75,8 @@ public partial class RegressionPvalue
     public RegressionPvalue(List<(string id, double x, double y)> dataPoints, CurveTransform transform)
         : this(dataPoints.Select(p => (p.x, p.y)).ToList(), transform)
     {
-        IdPoints = dataPoints.Select(p => p.id).ToArray();
+        _idPoints.Clear();
+        _idPoints.AddRange(dataPoints.Select(p => p.id));
     }
 
     /// <summary>

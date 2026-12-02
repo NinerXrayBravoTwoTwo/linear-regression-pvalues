@@ -147,7 +147,7 @@ arguments are methods.
 |---|---|---|
 | `Regression()`, `Regression(x, y)`, `Regression(Regression clone)`, `Regression(IEnumerable<(double x, double y)>)` | constructors | |
 | `Add(x, y)` / `Add(x)` | methods | `Add(x)` uses y = sample number (1, 2, 3, ...) |
-| `Dec(x, y)` / `Dec(x)` | methods | remove a previously added point; min/max are not rolled back |
+| `Dec(x, y)` / `Dec(x)` | methods | remove a previously added point (on `RegressionPvalue`, a pair not in `DataPoints` is a no-op); min/max are updated (rescanned on `RegressionPvalue` when the removed value was an extreme; on `Regression`, only reset when the instance becomes empty) |
 | `Merge(Regression other)` | method | returns a new combined `Regression` |
 | `N`, `Sx`, `Sy`, `Sx2`, `Sy2`, `Sxy` | properties | count and running sums |
 | `MinX`, `MaxX`, `MinY`, `MaxY` | properties | |
@@ -170,7 +170,7 @@ arguments are methods.
 | `RegressionPvalue()` | constructor | empty instance |
 | `RegressionPvalue(List<(double x, double y)>)` | constructor | |
 | `RegressionPvalue(List<(string id, double x, double y)>)` | constructor | ids line up with points; need not be unique |
-| `DataPoints`, `IdPoints` | properties | `IEnumerable<...>`; use `.ElementAt(i)` |
+| `DataPoints`, `IdPoints` | properties | `IEnumerable<...>`; use `.ElementAt(i)`. `Add`/`Dec` keep these aligned with the running sums (and with each other when ids are in use). `Add(id, x, y)` / `Dec(id, x, y)` when you want to attach or match an id |
 | `DataPointsCount()` | method | |
 | `PValue` | property | two-tailed t-test of slope ≠ 0, in [0, 1]; cached after first read; **NaN when invalid**: n < 3, any NaN or ±∞ point, no variation in x, or no variation in y. Never 1 or ∞ as a stand-in, never throws. A perfect fit with non-zero slope gives 0 |
 | `ConfidenceInterval(double confidenceLevel = 0.95)` | method | `(Lower, Upper)` for the slope; NaN in the same invalid cases as `PValue` (except constant y, which gives `(0, 0)`) or when the level is outside (0, 1) |

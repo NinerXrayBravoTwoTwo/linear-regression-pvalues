@@ -5,6 +5,18 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Fixed
+- `RegressionPvalue.Add` / `Dec` now keep `DataPoints` (and `IdPoints`, when in use) in step with the running sums,
+  so `PValue`, intervals, `Residuals` and `CurveResiduals` match a fresh instance built from the resulting point set.
+  Stored coordinates are the same form the constructors use (linearized, for a curve fit). `Dec` removes the first
+  matching stored point; if the pair is not present it is a no-op (sums and stored points stay aligned; nothing
+  throws). `Regression.Dec` of a pair that was never added still subtracts from the sums, as before, because it has
+  no stored points to consult. New overloads `Add(id, x, y)` and `Dec(id, x, y)` keep ids aligned; `Add(x, y)` on an
+  instance that already has ids appends an empty id. `Dec` now updates min and max: an empty instance is restored to
+  the empty sentinels, and `RegressionPvalue` rescans the remaining points when the removed value was an extreme
+  (O(n) only then). On `Regression` itself, removing the last occurrence of the current min or max still leaves that
+  extreme unchanged. The cached slope p-value is invalidated after `Add`/`Dec`. Adding a NaN or ∞ poisons the running sums (a double cannot un-add NaN); when `Dec` removes the last non-finite point, the sums are rebuilt from the remaining stored points so the instance again matches a fresh one.
+
 ## [1.5.0] - 2026-11-28
 
 Minor version (semantic versioning): adds new public API (`Residuals`/`CurveResiduals` and `ResidualPoint`)

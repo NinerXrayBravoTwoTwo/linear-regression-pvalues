@@ -235,8 +235,14 @@ still counted, and the affected statistics become NaN exactly as for NaN in the 
 same holds for `PredictY` or `PredictX` at a value outside the domain.
 
 **Add and Dec.** `Add` and `Dec` take raw values and apply the transform, so removing a point re-applies the same
-mapping, as on the calculator. As before, `Add` and `Dec` on a `RegressionPvalue` change the sums but not
-`DataPoints`.
+mapping, as on the calculator. On `RegressionPvalue`, `Add` appends the (linearized) point to `DataPoints` and
+`Dec` removes one matching stored occurrence, so every point-based result (p-values, intervals, residuals) matches
+a fresh instance built from the resulting point set. If `Dec` names a pair that is not in `DataPoints`, it is a
+no-op: the sums and the stored points stay aligned, and nothing is thrown. (`Regression` has no stored points, so
+`Dec` of a pair that was never added still subtracts from the sums, as before.) `Dec` also updates min and max:
+an empty instance is restored to the empty sentinels, and `RegressionPvalue` rescans the remaining points when the
+removed value was an extreme. On `Regression` itself, removing the last occurrence of the current min or max
+leaves that extreme unchanged, because the points are not stored.
 
 **Census example** (*Applied Statistics*, p. 5-11): US population 1890–1970, exponential fit. $m = 0.0141183064$,
 $a = \ln b = -8.67008371$, $b = 0.000171644735$, $r = 0.99572387$, $\hat y(2000) = 314{,}510{,}829$ and
