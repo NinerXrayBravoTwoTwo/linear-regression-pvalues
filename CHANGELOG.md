@@ -6,17 +6,10 @@ The NuGet package carries the same notes in its README. The git history has note
 ## [Unreleased]
 
 ### Added
-- `netstandard2.0` target (with `net8.0` and `net10.0`), so the package also runs on .NET Framework 4.6.1+ and other
-  netstandard2.0 platforms. No new dependency: MathNet.Numerics 5.0.0 is the only one, on every target. The few
-  missing runtime methods are small internal shims, and the error-free product in the double-double sums uses
-  Dekker's algorithm where `Math.FusedMultiplyAdd` is not available. Results are bit-for-bit the same on all targets.
-  CI runs the whole test suite against the netstandard2.0 build too, and checks that the package carries all three
-  targets with their XML docs.
-- Span overloads (net8.0 and net10.0 only; `Span<T>` on netstandard2.0 would need the `System.Memory` package):
-  `Regression(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)` and the same with a `CurveFit` or `CurveTransform`,
-  `Regression.AddRange(xs, ys)`, and on `RegressionPvalue` (and `RegressionQValue`) constructors from `xs`, `ys` with
-  an optional `ReadOnlySpan<string> ids` and an optional curve. Results equal the tuple-list constructors exactly.
-  `ArgumentException` when the lengths differ.
+- Span overloads: `Regression(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)` and the same with a `CurveFit` or
+  `CurveTransform`, `Regression.AddRange(xs, ys)`, and on `RegressionPvalue` (and `RegressionQValue`) constructors
+  from `xs`, `ys` with an optional `ReadOnlySpan<string> ids` and an optional curve. Results equal the tuple-list
+  constructors exactly. `ArgumentException` when the lengths differ.
 
 ### Build and release
 - Dependabot: monthly NuGet and GitHub Actions updates, with minor and patch updates grouped into one PR per ecosystem.

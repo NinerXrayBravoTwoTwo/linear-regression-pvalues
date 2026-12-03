@@ -158,7 +158,7 @@ public partial class RegressionPvalue : Regression
         if (double.IsNaN(pValue))
             return double.NaN;
 
-        return Num.Clamp(pValue, 0.0, 1.0); // only absorbs floating-point rounding
+        return Math.Clamp(pValue, 0.0, 1.0); // only absorbs floating-point rounding
     }
 
     /// <summary>

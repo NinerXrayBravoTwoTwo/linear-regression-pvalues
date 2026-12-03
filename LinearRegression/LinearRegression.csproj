@@ -2,10 +2,8 @@
 
 	<PropertyGroup>
 		<!-- Both current LTS releases. -->
-		<TargetFrameworks>net8.0;net10.0;netstandard2.0</TargetFrameworks>
+		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<!-- Modern C# for all targets (netstandard2.0 defaults to 7.3). Language features only; no runtime dependency. -->
-		<LangVersion>latest</LangVersion>
 		<Nullable>enable</Nullable>
 		<!-- Ship XML docs in the package (IntelliSense). -->
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -46,11 +44,6 @@
 
 	<ItemGroup>
 		<None Include="README.md" Pack="true" PackagePath="\" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<!-- Lets the tests check the internal DoubleDouble product (FMA form against Dekker's). -->
-		<InternalsVisibleTo Include="RegressionTest" />
 	</ItemGroup>
 
 </Project>

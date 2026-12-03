@@ -65,18 +65,18 @@ public partial class RegressionPvalue
     private (double Fit, double Lower, double Upper) FittedYInterval(
         double x, double confidenceLevel, bool includeObservationVariance)
     {
-        if (!IsSlopeTestDefined() || !Num.IsFinite(x) || !(confidenceLevel > 0 && confidenceLevel < 1))
+        if (!IsSlopeTestDefined() || !double.IsFinite(x) || !(confidenceLevel > 0 && confidenceLevel < 1))
             return (double.NaN, double.NaN, double.NaN);
 
         var fit = CenterY + Slope * (x - CenterX);
-        if (!Num.IsFinite(fit))
+        if (!double.IsFinite(fit))
             return (double.NaN, double.NaN, double.NaN);
 
         var n = DataPoints.Count();
         var s2 = ResidualSumOfSquares / (n - 2);
         var dx = x - CenterX;
         var se = Math.Sqrt(s2 * ((includeObservationVariance ? 1.0 : 0.0) + 1.0 / n + dx * dx / SumOfSquaresX));
-        if (!Num.IsFinite(se))
+        if (!double.IsFinite(se))
             return (double.NaN, double.NaN, double.NaN);
 
         if (se == 0)

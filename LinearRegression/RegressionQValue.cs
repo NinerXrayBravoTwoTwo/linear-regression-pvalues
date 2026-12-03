@@ -28,7 +28,6 @@
         {
         }
 
-#if !NETSTANDARD2_0
         /// <summary>
         /// Initializes a new instance from parallel spans of x and y values (the same length).
         /// </summary>
@@ -50,7 +49,6 @@
             : base(ids, xs, ys)
         {
         }
-#endif
 
         /// <summary>
         /// Calculates the Q-value (FDR-adjusted P-value) for the regression slope using the Benjamini-Hochberg procedure.
@@ -98,7 +96,7 @@
         public static double[] BenjaminiHochberg(IReadOnlyList<double> pValues)
         {
             var q = new double[pValues.Count];
-            for (var i = 0; i < q.Length; i++) q[i] = double.NaN;
+            Array.Fill(q, double.NaN);
 
             var valid = Enumerable.Range(0, pValues.Count)
                 .Where(i => IsValidPValue(pValues[i]))

@@ -52,7 +52,7 @@ public partial class RegressionPvalue
             centerY = CenterY;
             sxx = SumOfSquaresX;
             s = Math.Sqrt(ResidualSumOfSquares / (n - 2));
-            undefined = !Num.IsFinite(slope) || !Num.IsFinite(s);
+            undefined = !double.IsFinite(slope) || !double.IsFinite(s);
         }
 
         for (var i = 0; i < n; i++)
@@ -140,5 +140,5 @@ public partial class RegressionPvalue
         return result;
     }
 
-    private static double Finite(double v) => Num.IsFinite(v) ? v : double.NaN;
+    private static double Finite(double v) => double.IsFinite(v) ? v : double.NaN;
 }

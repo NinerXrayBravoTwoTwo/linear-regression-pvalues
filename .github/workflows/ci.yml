@@ -32,20 +32,5 @@ jobs:
       - name: Test (Release, net8.0 and net10.0)
         run: dotnet test -c Release
 
-      # netstandard2.0 cannot host tests, so run the same tests against LinearRegression's netstandard2.0 build
-      # (see the comment in StatTest/RegressionTest.csproj). The build step is non-incremental so the test
-      # assemblies are rebuilt against the other library target.
-      - name: Test against the netstandard2.0 build
-        run: |
-          dotnet build -c Release -p:LibraryTfm=netstandard2.0 --no-incremental
-          dotnet test -c Release -p:LibraryTfm=netstandard2.0 --no-build
-
       - name: Pack (check only, not published)
         run: dotnet pack LinearRegression/LinearRegression.csproj -c Release -o artifacts
-
-      - name: Check the package has all three targets and their XML docs
-        run: |
-          for tfm in net8.0 net10.0 netstandard2.0; do
-            unzip -l artifacts/*.nupkg | grep -q "lib/$tfm/LinearRegression.dll" || { echo "::error::missing lib/$tfm dll"; exit 1; }
-            unzip -l artifacts/*.nupkg | grep -q "lib/$tfm/LinearRegression.xml" || { echo "::error::missing lib/$tfm XML docs"; exit 1; }
-          done

@@ -1,7 +1,5 @@
-#if !NETSTANDARD2_0
 // Span overloads: build a regression from two parallel arrays or spans (xs[i], ys[i]) without allocating a tuple
-// list first. Not available on netstandard2.0, which would need the System.Memory package for Span<T>.
-// Results equal the table-based constructors exactly: the same Add path processes the same values in order.
+// list first. Results equal the table-based constructors exactly: the same Add path processes the same values in order.
 namespace LinearRegression;
 
 public partial class Regression
@@ -173,4 +171,3 @@ public partial class RegressionPvalue
         for (var i = 0; i < ids.Length; i++) _idPoints.Add(ids[i]); // as given, like the (id, x, y) list constructor
     }
 }
-#endif

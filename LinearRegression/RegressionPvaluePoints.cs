@@ -42,7 +42,7 @@ public partial class RegressionPvalue
         if (_idPoints.Count == 0)
             _idPoints.Add(id ?? "");
         else
-            _idPoints[_idPoints.Count - 1] = id ?? "";
+            _idPoints[^1] = id ?? "";
     }
 
     /// <summary>
@@ -106,7 +106,7 @@ public partial class RegressionPvalue
         // Adding NaN or ∞ poisons the running sums (x + NaN is NaN, and cannot be undone by subtraction).
         // Once no non-finite points remain, rebuild the sums from the stored points so the instance
         // matches a fresh one built from the same set.
-        if ((!Num.IsFinite(stored.x) || !Num.IsFinite(stored.y))
+        if ((!double.IsFinite(stored.x) || !double.IsFinite(stored.y))
             && !IsDataContainsNan && !IsDataContainsInf)
             CopySumsFrom(new Regression(_dataPoints));
         else
@@ -133,7 +133,7 @@ public partial class RegressionPvalue
     private void RefreshMinMaxIfNeeded(double x, double y)
     {
         if (_dataPoints.Count == 0
-            || !Num.IsFinite(x) || !Num.IsFinite(y)
+            || !double.IsFinite(x) || !double.IsFinite(y)
             || double.IsNaN(MinX) || double.IsNaN(MaxX) || double.IsNaN(MinY) || double.IsNaN(MaxY)
             || x == MinX || x == MaxX || y == MinY || y == MaxY)
             RefreshMinMax();

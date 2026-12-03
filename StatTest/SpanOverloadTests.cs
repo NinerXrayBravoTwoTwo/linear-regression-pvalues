@@ -1,11 +1,10 @@
-#if !LIB_NETSTANDARD20
 using LinearRegression;
 
 namespace RegressionTest;
 
 /// <summary>
-///     Span overloads (net8.0 and net10.0 builds of the library; netstandard2.0 has none) must give exactly the
-///     same results as the table-based constructors, because both run the same Add path over the same values.
+///     Span overloads must give exactly the same results as the table-based constructors, because both run
+///     the same Add path over the same values.
 /// </summary>
 public class SpanOverloadTests
 {
@@ -273,4 +272,3 @@ public class SpanOverloadTests
         AssertSamePointBased(new RegressionPvalue(pts.ToList()), new RegressionPvalue(xs, ys), 1e6 + 20);
     }
 }
-#endif
