@@ -8,6 +8,30 @@ namespace LinearRegression;
 public partial class RegressionPvalue
 {
     /// <summary>
+    ///     Standard error of the slope: sqrt( s^2 / Sxx ), with s^2 = RSS / (n - 2) and Sxx = sum((x - mean x)^2).
+    ///     Equals Excel LINEST(y, x, TRUE, TRUE) row 2, column 1, and the StandardError field of
+    ///     <see cref="ConfidenceIntervalPlus" /> whenever the slope test is defined.
+    /// </summary>
+    /// <value>
+    ///     A value &gt;= 0, or <see cref="double.NaN" /> when invalid: fewer than 3 data points, any NaN or
+    ///     infinite value, or no variation in x. Zero for a perfect fit (zero residual). Never throws.
+    ///     With a curve fit this is the standard error of the linearized slope, in the same space as
+    ///     <see cref="Regression.Slope" />, <see cref="PValue" /> and the confidence intervals.
+    ///     The slope t statistic is <see cref="Regression.Slope" /> / SlopeStandardError.
+    /// </value>
+    public double SlopeStandardError
+    {
+        get
+        {
+            if (!IsSlopeTestDefined())
+                return double.NaN;
+
+            var se = ComputeSlopeStandardError(SumOfSquaresX, DataPoints.Count());
+            return double.IsFinite(se) ? se : double.NaN;
+        }
+    }
+
+    /// <summary>
     ///     Standard error of the y-intercept: sqrt( s^2 * (1/n + mean(x)^2 / Sxx) ), with s^2 = RSS / (n - 2) and
     ///     Sxx = sum((x - mean x)^2). Equals Excel LINEST(y, x, TRUE, TRUE) row 2, column 2.
     /// </summary>

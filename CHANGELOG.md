@@ -6,6 +6,9 @@ The NuGet package carries the same notes in its README. The git history has note
 ## [Unreleased]
 
 ### Added
+- `RegressionPvalue.SlopeStandardError` (also on `RegressionQValue`): √(s²/Sxx), Excel `LINEST` row 2, column 1,
+  equal to `ConfidenceIntervalPlus().StandardError`; NaN when the slope test is undefined, linearized slope SE for
+  curve fits ([#31](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/issues/31)).
 - Span overloads: `Regression(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)` and the same with a `CurveFit` or
   `CurveTransform`, `Regression.AddRange(xs, ys)`, and on `RegressionPvalue` (and `RegressionQValue`) constructors
   from `xs`, `ys` with an optional `ReadOnlySpan<string> ids` and an optional curve. Results equal the tuple-list

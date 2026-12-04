@@ -38,7 +38,7 @@ public partial class RegressionPvalue
 
         var slope = Slope;
         var n = DataPoints.Count();
-        var seSlope = SlopeStandardError(SumOfSquaresX, n);
+        var seSlope = ComputeSlopeStandardError(SumOfSquaresX, n);
         var pValue = PValue;
 
         if (double.IsNaN(seSlope) || double.IsInfinity(seSlope))

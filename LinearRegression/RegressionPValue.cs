@@ -141,7 +141,7 @@ public partial class RegressionPvalue : Regression
 
         var slope = Slope;
         var n = DataPoints.Count();
-        var seSlope = SlopeStandardError(SumOfSquaresX, n);
+        var seSlope = ComputeSlopeStandardError(SumOfSquaresX, n);
 
         if (seSlope == 0)
             return slope == 0 ? double.NaN : 0.0; // perfect fit with non-zero slope: p = 0 is valid
@@ -184,7 +184,7 @@ public partial class RegressionPvalue : Regression
     ///     Standard error of the slope: sqrt( (RSS / (n - 2)) / Sxx ).
     ///     (Previously divided by VarianceX = Sxx / n, which inflated the SE by sqrt(n).)
     /// </summary>
-    private double SlopeStandardError(double sxx, int n) => Math.Sqrt(ResidualSumOfSquares / (n - 2) / sxx);
+    private double ComputeSlopeStandardError(double sxx, int n) => Math.Sqrt(ResidualSumOfSquares / (n - 2) / sxx);
 
     private double ResidualSumOfSquares
     {
