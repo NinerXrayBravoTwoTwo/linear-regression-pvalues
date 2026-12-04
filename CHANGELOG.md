@@ -5,6 +5,12 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Added
+- Span overloads: `Regression(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)` and the same with a `CurveFit` or
+  `CurveTransform`, `Regression.AddRange(xs, ys)`, and on `RegressionPvalue` (and `RegressionQValue`) constructors
+  from `xs`, `ys` with an optional `ReadOnlySpan<string> ids` and an optional curve. Results equal the tuple-list
+  constructors exactly. `ArgumentException` when the lengths differ.
+
 ### Build and release
 - Dependabot: monthly NuGet and GitHub Actions updates, with minor and patch updates grouped into one PR per ecosystem.
 
