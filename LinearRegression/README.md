@@ -202,6 +202,8 @@ arguments are methods.
 
 | Member | Kind | Notes |
 |---|---|---|
+| `RegressionQValue(List<(double x, double y)>)`, `RegressionQValue(List<(string id, double x, double y)>)` | constructors | same as the matching `RegressionPvalue` list constructors |
+| `RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)`, `RegressionQValue(ids, xs, ys)`, and the same with a trailing `CurveFit` or `CurveTransform` | constructors | equal to the list constructors exactly, including the curve-fit variants; `ArgumentException` when the lengths differ |
 | `RegressionQValue(CurveFit)`, `RegressionQValue(CurveTransform)`, `RegressionQValue(List<(double x, double y)>, CurveFit)`, `RegressionQValue(List<(double x, double y)>, CurveTransform)`, and the same with `(string id, double x, double y)` | constructors | same as the `RegressionPvalue` curve constructors; `PValue` and the q-value test the slope of the linearized fit |
 | `QValue(IReadOnlyList<double> pValues)` | method | Benjamini-Hochberg q-value of this slope within the family; NaN family entries are excluded from ranking and m; NaN when this `PValue` is NaN |
 | `QValue(IReadOnlyList<RegressionPvalue> regressions)` | method | same, from a list of regressions |

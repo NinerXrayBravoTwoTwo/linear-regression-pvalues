@@ -126,6 +126,68 @@
         }
 
         /// <summary>
+        ///     Initialize an instance that fits <paramref name="curve" /> to the raw points
+        ///     (<paramref name="xs" />[i], <paramref name="ys" />[i]). Same results as
+        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit)" /> and as
+        ///     <see cref="RegressionPvalue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit)" />.
+        ///     The q-value tests the slope of the linearized fit.
+        /// </summary>
+        /// <param name="xs">The raw x values.</param>
+        /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
+        /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
+        /// <exception cref="ArgumentException"><paramref name="xs" /> and <paramref name="ys" /> differ in length.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
+        ///     or undefined.</exception>
+        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve)
+            : base(xs, ys, curve)
+        {
+        }
+
+        /// <summary>
+        ///     Initialize an instance that applies <paramref name="transform" /> to each raw point
+        ///     (<paramref name="xs" />[i], <paramref name="ys" />[i]). See
+        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit)" />.
+        /// </summary>
+        /// <param name="xs">The raw x values.</param>
+        /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
+        /// <param name="transform">The transforms to apply (built-in or custom).</param>
+        /// <exception cref="ArgumentException"><paramref name="xs" /> and <paramref name="ys" /> differ in length.</exception>
+        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveTransform transform)
+            : base(xs, ys, transform)
+        {
+        }
+
+        /// <summary>
+        ///     Initialize an instance with ids that fits <paramref name="curve" /> to the raw points. See
+        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit)" />.
+        /// </summary>
+        /// <param name="ids">One id per point. Ids need not be unique.</param>
+        /// <param name="xs">The raw x values, the same length as <paramref name="ids" />.</param>
+        /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
+        /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
+        /// <exception cref="ArgumentException">The three spans differ in length.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
+        ///     or undefined.</exception>
+        public RegressionQValue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve)
+            : base(ids, xs, ys, curve)
+        {
+        }
+
+        /// <summary>
+        ///     Initialize an instance with ids that applies <paramref name="transform" /> to each raw point. See
+        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit)" />.
+        /// </summary>
+        /// <param name="ids">One id per point. Ids need not be unique.</param>
+        /// <param name="xs">The raw x values, the same length as <paramref name="ids" />.</param>
+        /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
+        /// <param name="transform">The transforms to apply (built-in or custom).</param>
+        /// <exception cref="ArgumentException">The three spans differ in length.</exception>
+        public RegressionQValue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys,
+            CurveTransform transform) : base(ids, xs, ys, transform)
+        {
+        }
+
+        /// <summary>
         /// Calculates the Q-value (FDR-adjusted P-value) for the regression slope using the Benjamini-Hochberg procedure.
         /// </summary>
         /// <param name="pValues">

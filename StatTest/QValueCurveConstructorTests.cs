@@ -208,4 +208,89 @@ public class QValueCurveConstructorTests
         Assert.True(double.IsNaN(q.PValue));
         Assert.True(double.IsNaN(q.QValue([0.1])));
     }
+
+    private static (double[] xs, double[] ys) Split(List<(double x, double y)> points) =>
+        (points.Select(p => p.x).ToArray(), points.Select(p => p.y).ToArray());
+
+    [Theory]
+    [InlineData(CurveFit.Linear)]
+    [InlineData(CurveFit.Exponential)]
+    [InlineData(CurveFit.Power)]
+    [InlineData(CurveFit.Logarithmic)]
+    public void SpanAndCurve_MatchesPvalueAndListCtor_Exactly(CurveFit curve)
+    {
+        var data = curve is CurveFit.Linear ? Tiny5 : Small;
+        var probe = curve is CurveFit.Linear ? 3.0 : 3.5;
+        var (xs, ys) = Split(data);
+        var fromSpan = new RegressionQValue(xs, ys, curve);
+        AssertMatchesPvalue(new RegressionPvalue(xs, ys, curve), fromSpan, probe);
+        AssertMatchesPvalue(new RegressionPvalue(data, curve), fromSpan, probe);
+        AssertMatchesPvalue(new RegressionQValue(data, curve), fromSpan, probe);
+    }
+
+    [Theory]
+    [InlineData(CurveFit.Linear)]
+    [InlineData(CurveFit.Exponential)]
+    [InlineData(CurveFit.Power)]
+    [InlineData(CurveFit.Logarithmic)]
+    public void SpanAndTransform_MatchesPvalueAndListCtor_Exactly(CurveFit curve)
+    {
+        var data = curve is CurveFit.Linear ? Tiny5 : Small;
+        var t = CurveTransform.For(curve);
+        var (xs, ys) = Split(data);
+        var fromSpan = new RegressionQValue(xs, ys, t);
+        AssertMatchesPvalue(new RegressionPvalue(xs, ys, t), fromSpan, 3.5);
+        AssertMatchesPvalue(new RegressionQValue(data, t), fromSpan, 3.5);
+    }
+
+    [Fact]
+    public void CensusExponential_FromSpans_MatchesTableCtor()
+    {
+        var (xs, ys) = Split(Census);
+        var q = new RegressionQValue(xs, ys, CurveFit.Exponential);
+        AssertMatchesPvalue(new RegressionPvalue(Census, CurveFit.Exponential), q, 2000);
+        AssertMatchesPvalue(new RegressionQValue(Census, CurveFit.Exponential), q, 2000);
+        Assert.Equal(314510828.7531725, q.PredictY(2000), 3);
+    }
+
+    [Fact]
+    public void SpanIdsAndCurve_MatchesIdListCtor()
+    {
+        string[] ids = ["a", "b", "c", "d", "e", "f"];
+        var (xs, ys) = Split(Small);
+        var tagged = Small.Select((p, i) => (ids[i], p.x, p.y)).ToList();
+        var q = new RegressionQValue(ids, xs, ys, CurveFit.Power);
+        AssertMatchesPvalue(new RegressionPvalue(tagged, CurveFit.Power), q, 3.5);
+        AssertMatchesPvalue(new RegressionQValue(tagged, CurveFit.Power), q, 3.5);
+        Assert.Equal(ids, q.IdPoints);
+        var t = CurveTransform.For(CurveFit.Exponential);
+        AssertMatchesPvalue(new RegressionQValue(tagged, t), new RegressionQValue(ids, xs, ys, t), 3.5);
+    }
+
+    [Fact]
+    public void SpanAndCurve_LengthMismatch_ThrowsArgumentException()
+    {
+        double[] xs = [1, 2, 3];
+        double[] ys = [1, 2];
+        string[] ids = ["a", "b"];
+        Assert.Throws<ArgumentException>(() => new RegressionQValue(xs, ys, CurveFit.Exponential));
+        Assert.Throws<ArgumentException>(() => new RegressionQValue(xs, ys, CurveTransform.Linear));
+        Assert.Throws<ArgumentException>(() => new RegressionQValue(ids, xs, [1.0, 2, 3], CurveFit.Power));
+        Assert.Throws<ArgumentException>(() => new RegressionQValue(["a", "b", "c"], xs, ys, CurveFit.Linear));
+        var ex = Assert.Throws<ArgumentException>(() => new RegressionQValue(xs, ys, CurveFit.Linear));
+        Assert.Equal("ys", ex.ParamName);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RegressionQValue(xs, xs, CurveFit.Custom));
+    }
+
+    [Fact]
+    public void SpanAndCurve_QValue_UsesLinearizedSlopePValue()
+    {
+        var (xs, ys) = Split(Census);
+        var q = new RegressionQValue(xs, ys, CurveFit.Exponential);
+        var p = q.PValue;
+        Assert.Equal(new RegressionPvalue(Census, CurveFit.Exponential).PValue, p);
+        double[] family = [1e-8, p, 0.4];
+        Assert.Equal(RegressionQValue.BenjaminiHochberg(family)[1], q.QValue(family), 12);
+    }
+
 }
