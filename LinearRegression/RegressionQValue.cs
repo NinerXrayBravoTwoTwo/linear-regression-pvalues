@@ -29,6 +29,28 @@
         }
 
         /// <summary>
+        /// Initializes a new instance from parallel spans of x and y values (the same length).
+        /// </summary>
+        /// <param name="xs">The x values.</param>
+        /// <param name="ys">The y values, the same length as <paramref name="xs"/>.</param>
+        /// <exception cref="ArgumentException"><paramref name="xs"/> and <paramref name="ys"/> differ in length.</exception>
+        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys) : base(xs, ys)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance with ids from parallel spans (the same length).
+        /// </summary>
+        /// <param name="ids">One id per point.</param>
+        /// <param name="xs">The x values.</param>
+        /// <param name="ys">The y values.</param>
+        /// <exception cref="ArgumentException">The three spans differ in length.</exception>
+        public RegressionQValue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)
+            : base(ids, xs, ys)
+        {
+        }
+
+        /// <summary>
         ///     Initialize an empty instance that fits <paramref name="curve" />. Like
         ///     <see cref="RegressionPvalue(CurveFit)" />, it has no stored points, so the tests are NaN until
         ///     points are added. <see cref="Regression.Add(double, double)" /> takes raw x, y and applies the transform.
