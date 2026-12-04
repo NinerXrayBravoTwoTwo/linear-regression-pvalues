@@ -10,6 +10,10 @@ The NuGet package carries the same notes in its README. The git history has note
   `CurveTransform`, `Regression.AddRange(xs, ys)`, and on `RegressionPvalue` (and `RegressionQValue`) constructors
   from `xs`, `ys` with an optional `ReadOnlySpan<string> ids` and an optional curve. Results equal the tuple-list
   constructors exactly. `ArgumentException` when the lengths differ.
+- Curve-fit constructors on `RegressionQValue`, matching `RegressionPvalue`: empty `(CurveFit)` / `(CurveTransform)`,
+  the list constructors with a curve or a `CurveTransform` (including the (id, x, y) variants), and the span
+  overloads with a curve or a `CurveTransform` (optional ids). The q-value uses the linearized-space slope p-value
+  (for example m = 0 on (x, ln y) for an exponential fit).
 
 ### Build and release
 - Dependabot: monthly NuGet and GitHub Actions updates, with minor and patch updates grouped into one PR per ecosystem.
