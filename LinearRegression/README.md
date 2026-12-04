@@ -191,6 +191,7 @@ arguments are methods.
 
 | Member | Kind | Notes |
 |---|---|---|
+| `RegressionQValue(CurveFit)`, `RegressionQValue(CurveTransform)`, `RegressionQValue(List<(double x, double y)>, CurveFit)`, `RegressionQValue(List<(double x, double y)>, CurveTransform)`, and the same with `(string id, double x, double y)` | constructors | same as the `RegressionPvalue` curve constructors; `PValue` and the q-value test the slope of the linearized fit |
 | `QValue(IReadOnlyList<double> pValues)` | method | Benjamini-Hochberg q-value of this slope within the family; NaN family entries are excluded from ranking and m; NaN when this `PValue` is NaN |
 | `QValue(IReadOnlyList<RegressionPvalue> regressions)` | method | same, from a list of regressions |
 | `BenjaminiHochberg(IReadOnlyList<double> pValues)` | static method | q-values for a whole family in one O(m log m) pass, same order as the input; NaN in → NaN out, excluded from m. Use this for large batches |

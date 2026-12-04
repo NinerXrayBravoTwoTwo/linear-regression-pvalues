@@ -29,6 +29,81 @@
         }
 
         /// <summary>
+        ///     Initialize an empty instance that fits <paramref name="curve" />. Like
+        ///     <see cref="RegressionPvalue(CurveFit)" />, it has no stored points, so the tests are NaN until
+        ///     points are added. <see cref="Regression.Add(double, double)" /> takes raw x, y and applies the transform.
+        /// </summary>
+        /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
+        ///     or undefined.</exception>
+        public RegressionQValue(CurveFit curve) : base(curve)
+        {
+        }
+
+        /// <summary>
+        ///     Initialize an empty instance that applies <paramref name="transform" />. See
+        ///     <see cref="RegressionQValue(CurveFit)" />.
+        /// </summary>
+        /// <param name="transform">The transforms to apply (built-in or custom).</param>
+        public RegressionQValue(CurveTransform transform) : base(transform)
+        {
+        }
+
+        /// <summary>
+        ///     Initialize an instance that fits <paramref name="curve" /> to the raw (x, y) points.
+        ///     <see cref="RegressionPvalue.DataPoints" /> holds the transformed points, and
+        ///     <see cref="RegressionPvalue.PValue" /> (and so <see cref="QValue(IReadOnlyList{double})" /> and
+        ///     <see cref="BenjaminiHochberg" />) tests the slope of the <b>linearized</b> fit, for example m = 0
+        ///     in ln y against x for an exponential fit. Same results as
+        ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit)" />.
+        /// </summary>
+        /// <param name="dataPoints">Raw (x, y) pairs, in original units.</param>
+        /// <param name="curve">Linear, Exponential, Power or Logarithmic. Linear gives the same results as
+        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}})" />.</param>
+        /// <remarks>A point outside the transform's domain (ln of a value ≤ 0) becomes NaN, so the tests and
+        ///     the q-value return NaN, the same as NaN in the data.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
+        ///     or undefined.</exception>
+        public RegressionQValue(List<(double x, double y)> dataPoints, CurveFit curve) : base(dataPoints, curve)
+        {
+        }
+
+        /// <summary>
+        ///     Initialize an instance that applies <paramref name="transform" /> to each raw (x, y) point. See
+        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit)" />.
+        /// </summary>
+        /// <param name="dataPoints">Raw (x, y) pairs, in original units.</param>
+        /// <param name="transform">The transforms to apply (built-in or custom).</param>
+        public RegressionQValue(List<(double x, double y)> dataPoints, CurveTransform transform)
+            : base(dataPoints, transform)
+        {
+        }
+
+        /// <summary>
+        ///     Initialize an instance with ids that fits <paramref name="curve" /> to the raw (x, y) points. See
+        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit)" />.
+        /// </summary>
+        /// <param name="dataPoints">(id, x, y) triples, x and y in original units. Ids need not be unique.</param>
+        /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
+        ///     or undefined.</exception>
+        public RegressionQValue(List<(string id, double x, double y)> dataPoints, CurveFit curve)
+            : base(dataPoints, curve)
+        {
+        }
+
+        /// <summary>
+        ///     Initialize an instance with ids that applies <paramref name="transform" /> to each raw (x, y) point.
+        ///     See <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit)" />.
+        /// </summary>
+        /// <param name="dataPoints">(id, x, y) triples, x and y in original units. Ids need not be unique.</param>
+        /// <param name="transform">The transforms to apply (built-in or custom).</param>
+        public RegressionQValue(List<(string id, double x, double y)> dataPoints, CurveTransform transform)
+            : base(dataPoints, transform)
+        {
+        }
+
+        /// <summary>
         /// Calculates the Q-value (FDR-adjusted P-value) for the regression slope using the Benjamini-Hochberg procedure.
         /// </summary>
         /// <param name="pValues">
