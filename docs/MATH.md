@@ -265,6 +265,39 @@ $n < 3$; any $x$ or $y$ is NaN or ±∞; or all $x$ are equal ($S_{xx} = 0$). A 
 makes only the interval NaN. `Residuals()` follows the same conditions, with its own perfect-fit and leverage-1 cases (see "Residuals, leverage and Cook's distance"). If the residual is zero (perfect fit), SE is 0, the interval collapses to the
 estimate, and p is 0 for a non-zero estimate or NaN for a zero one ($t = 0/0$).
 
+## Multiple testing (Holm, Benjamini–Hochberg, Benjamini–Yekutieli)
+
+When many slope tests are run as a family (for example a data dredge that reuses the same subjects across
+many $x$, $y$ pairs), raw p-values can be adjusted so that a chosen error rate is controlled. Invalid
+p-values (NaN, or outside $[0, 1]$) are left out of the ranking and of the family size $m$, and the
+corresponding result is NaN. Adjusted values are clamped to $[0, 1]$.
+
+Sort the $m$ valid p-values $p_{(1)} \le \cdots \le p_{(m)}$.
+
+**Benjamini–Hochberg** (BH) controls the false discovery rate (FDR) under independence or the PRDS
+positive-dependence condition. Members: `QValue(...)`, `BenjaminiHochberg(pValues)`.
+
+$$
+q_{(i)}^{\mathrm{BH}} = \min_{k \ge i} \min\bigl(1,\, p_{(k)}\, m / k\bigr)
+$$
+
+**Holm** (Holm, 1979) controls the family-wise error rate (FWER): the chance of even one false
+rejection. The result is an FWER-adjusted p-value, not a q-value. Holm is uniformly more powerful than
+Bonferroni ($\min(1, m p_i)$) and still controls FWER under arbitrary dependence. Member: `Holm(pValues)`.
+
+$$
+\tilde p_{(i)} = \max_{j \le i} \min\bigl(1,\, (m - j + 1)\, p_{(j)}\bigr)
+$$
+
+**Benjamini–Yekutieli** (BY; Benjamini and Yekutieli, 2001) is the BH step-up with the extra factor
+$c(m) = \sum_{k=1}^{m} 1/k$ (the $m$-th harmonic number). It controls FDR under arbitrary dependence.
+For a family of about 300,000 tests, $c(m) \approx \ln m + \gamma \approx 13.2$, so BY q-values are much
+more conservative than BH. That is the cost of not assuming independence. Member: `BenjaminiYekutieli(pValues)`.
+
+$$
+q_{(i)}^{\mathrm{BY}} = \min_{k \ge i} \min\bigl(1,\, p_{(k)}\, m\, c(m) / k\bigr)
+$$
+
 ## Worked example (tiny5)
 
 $x = 1, 2, 3, 4, 5$ and $y = 2, 4, 5, 4, 5$, so $n = 5$ and $\mathrm{df} = 3$.

@@ -1,10 +1,13 @@
 ﻿namespace LinearRegression
 {
     /// <summary>
-    ///     Experimental. A <see cref="RegressionPvalue" /> that can also report the Benjamini-Hochberg q-value
-    ///     (false discovery rate adjusted p-value) of its slope within a family of tests, for example many regressions
-    ///     from one data dredge. For a whole batch, the static <see cref="BenjaminiHochberg" /> method returns every q-value
-    ///     at once. Invalid (NaN) p-values are left out of the ranking and of m.
+    ///     Experimental. A <see cref="RegressionPvalue" /> that can also adjust a slope's p-value within a family of
+    ///     tests, for example many regressions from one data dredge. Three static batch methods are available:
+    ///     <see cref="BenjaminiHochberg" /> (FDR q-values, under independence or PRDS),
+    ///     <see cref="BenjaminiYekutieli" /> (FDR q-values under arbitrary dependence), and <see cref="Holm" />
+    ///     (FWER-adjusted p-values under arbitrary dependence). Instance <see cref="QValue(IReadOnlyList{double})" />
+    ///     is the Benjamini-Hochberg q-value of this slope in a family. Invalid (NaN, or outside [0, 1]) p-values
+    ///     are left out of the ranking and of m.
     /// </summary>
     public class RegressionQValue : RegressionPvalue
     {
@@ -235,10 +238,7 @@
             var q = new double[pValues.Count];
             Array.Fill(q, double.NaN);
 
-            var valid = Enumerable.Range(0, pValues.Count)
-                .Where(i => IsValidPValue(pValues[i]))
-                .OrderBy(i => pValues[i])
-                .ToArray();
+            var valid = ValidIndicesSorted(pValues);
             var m = valid.Length;
 
             var running = double.PositiveInfinity;
@@ -250,6 +250,81 @@
             }
 
             return q;
+        }
+
+        /// <summary>
+        /// Holm FWER-adjusted p-values for a whole family in one pass (O(m log m)), aligned with the input.
+        /// This is a family-wise error rate adjusted p-value, not a q-value. Holm is uniformly more powerful
+        /// than Bonferroni (min(1, m p)) and controls the FWER under arbitrary dependence. Invalid entries
+        /// (NaN, or outside [0, 1]) get a NaN result and are excluded from the ranking and from m. Results
+        /// are clamped to [0, 1]. Never throws. An empty input returns an empty array.
+        /// </summary>
+        /// <param name="pValues">The family of p-values.</param>
+        /// <returns>An array of FWER-adjusted p-values, one per input p-value, in the same order.</returns>
+        public static double[] Holm(IReadOnlyList<double> pValues)
+        {
+            var adj = new double[pValues.Count];
+            Array.Fill(adj, double.NaN);
+
+            var valid = ValidIndicesSorted(pValues);
+            var m = valid.Length;
+
+            var running = 0.0;
+            for (var j = 1; j <= m; j++)
+            {
+                var index = valid[j - 1];
+                running = Math.Max(running, Math.Min(1.0, (m - j + 1) * pValues[index]));
+                adj[index] = running;
+            }
+
+            return adj;
+        }
+
+        /// <summary>
+        /// Benjamini-Yekutieli q-values for a whole family in one pass (O(m log m)), aligned with the input.
+        /// This is the Benjamini-Hochberg step-up with the extra factor c(m) = sum_{k=1..m} 1/k (the m-th
+        /// harmonic number), and it controls the false discovery rate under arbitrary dependence. For a
+        /// family of about 300,000 tests, c(m) is about 13.2, so these q-values are much more conservative
+        /// than <see cref="BenjaminiHochberg" />. Invalid entries (NaN, or outside [0, 1]) get a NaN q-value
+        /// and are excluded from the ranking and from m. Results are clamped to [0, 1]. Never throws.
+        /// An empty input returns an empty array.
+        /// </summary>
+        /// <param name="pValues">The family of p-values.</param>
+        /// <returns>An array of q-values, one per input p-value, in the same order.</returns>
+        public static double[] BenjaminiYekutieli(IReadOnlyList<double> pValues)
+        {
+            var q = new double[pValues.Count];
+            Array.Fill(q, double.NaN);
+
+            var valid = ValidIndicesSorted(pValues);
+            var m = valid.Length;
+            var c = HarmonicNumber(m);
+
+            var running = double.PositiveInfinity;
+            for (var k = m; k >= 1; k--)
+            {
+                var index = valid[k - 1];
+                running = Math.Min(running, pValues[index] * m * c / k);
+                q[index] = Math.Min(1.0, running);
+            }
+
+            return q;
+        }
+
+        // Stable sort by p-value, then input index (OrderBy is stable), matching BenjaminiHochberg.
+        private static int[] ValidIndicesSorted(IReadOnlyList<double> pValues) =>
+            Enumerable.Range(0, pValues.Count)
+                .Where(i => IsValidPValue(pValues[i]))
+                .OrderBy(i => pValues[i])
+                .ToArray();
+
+        // Harmonic number H_m = sum_{k=1..m} 1/k, summed small-to-large. H_0 = 0.
+        private static double HarmonicNumber(int m)
+        {
+            var sum = 0.0;
+            for (var k = m; k >= 1; k--)
+                sum += 1.0 / k;
+            return sum;
         }
 
         private static bool IsValidPValue(double p) => p >= 0 && p <= 1; // false for NaN

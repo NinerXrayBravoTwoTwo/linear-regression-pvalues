@@ -6,6 +6,11 @@ The NuGet package carries the same notes in its README. The git history has note
 ## [Unreleased]
 
 ### Added
+- `RegressionQValue.Holm` and `RegressionQValue.BenjaminiYekutieli`: static batch adjustments with the same
+  contract as `BenjaminiHochberg` (aligned with the input; invalid entries excluded from m and returned as
+  NaN). Holm is an FWER-adjusted p-value, not a q-value, and dominates Bonferroni; Benjamini-Yekutieli is
+  the FDR procedure that holds under arbitrary dependence
+  ([#30](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/issues/30)).
 - `RegressionPvalue.SlopeStandardError` (also on `RegressionQValue`): √(s²/Sxx), Excel `LINEST` row 2, column 1,
   equal to `ConfidenceIntervalPlus().StandardError`; NaN when the slope test is undefined, linearized slope SE for
   curve fits ([#31](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/issues/31)).

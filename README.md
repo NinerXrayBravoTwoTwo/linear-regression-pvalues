@@ -22,7 +22,7 @@ NuGet package: [`LinearRegression.Pvalues`](https://www.nuget.org/packages/Linea
 - **Point ids** — optionally tag each (x, y) with a string id that stays aligned with the data.
 - **Numerically stable streaming** — Welford updates (with Dec and Merge support) keep results accurate for data
   far from zero, e.g. x = 1e9 + small, where raw sums of squares cancel.
-- **Experimental q-values** (`RegressionQValue`) — Benjamini-Hochberg false-discovery-rate adjustment.
+- **Experimental q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
 - **No exceptions for ordinary bad data** — undefined results come back as `double.NaN`; the few
   exceptions are listed in the API overview.
 - `Regression` and `RegressionPvalue` are marked `[Serializable]`.
@@ -134,7 +134,10 @@ fromSpans.AddRange(new double[] { 6, 7 }, new double[] { 7, 9 });    // same as 
 ### Experimental: q-values (false discovery rate)
 
 When many regressions are screened at once, `RegressionQValue` adjusts a slope's p-value against
-the whole family with the Benjamini-Hochberg procedure. This class is experimental and may change.
+the whole family. `QValue` and `BenjaminiHochberg` use the Benjamini-Hochberg FDR procedure
+(independence or PRDS). `BenjaminiYekutieli` is the FDR procedure that holds under arbitrary
+dependence. `Holm` returns FWER-adjusted p-values (not q-values) and also holds under arbitrary
+dependence; it is uniformly more powerful than Bonferroni. This class is experimental and may change.
 
 ```csharp
 var a = new RegressionQValue(new List<(double x, double y)> { (1, 2), (2, 3), (3, 5), (4, 4), (5, 6) });
@@ -208,7 +211,9 @@ arguments are methods.
 | `RegressionQValue(CurveFit)`, `RegressionQValue(CurveTransform)`, `RegressionQValue(List<(double x, double y)>, CurveFit)`, `RegressionQValue(List<(double x, double y)>, CurveTransform)`, and the same with `(string id, double x, double y)` | constructors | same as the `RegressionPvalue` curve constructors; `PValue` and the q-value test the slope of the linearized fit |
 | `QValue(IReadOnlyList<double> pValues)` | method | Benjamini-Hochberg q-value of this slope within the family; NaN family entries are excluded from ranking and m; NaN when this `PValue` is NaN |
 | `QValue(IReadOnlyList<RegressionPvalue> regressions)` | method | same, from a list of regressions |
-| `BenjaminiHochberg(IReadOnlyList<double> pValues)` | static method | q-values for a whole family in one O(m log m) pass, same order as the input; NaN in → NaN out, excluded from m. Use this for large batches |
+| `BenjaminiHochberg(IReadOnlyList<double> pValues)` | static method | BH FDR q-values for a whole family in one O(m log m) pass, same order as the input; NaN in → NaN out, excluded from m. Use this for large batches |
+| `Holm(IReadOnlyList<double> pValues)` | static method | Holm FWER-adjusted p-values (not q-values) for a whole family, same order as the input; dominates Bonferroni; valid under arbitrary dependence; NaN in → NaN out, excluded from m |
+| `BenjaminiYekutieli(IReadOnlyList<double> pValues)` | static method | BY FDR q-values (BH with the extra factor c(m) = Σ 1/k) under arbitrary dependence; at m ≈ 300,000, c(m) ≈ 13.2; NaN in → NaN out, excluded from m |
 
 ## Lineage
 
