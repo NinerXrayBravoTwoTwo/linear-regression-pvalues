@@ -84,7 +84,7 @@ $$
 b \pm t_{1-\alpha/2,\,n-2}\;\mathrm{SE}_b
 $$
 
-Members: `PValue`, `ConfidenceInterval(level)`, `ConfidenceIntervalPlus(level)` (which also returns $\mathrm{SE}_b$).
+Members: `PValue`, `SlopeStandardError` ($\mathrm{SE}_b$, Excel `LINEST` row 2, column 1), `ConfidenceInterval(level)`, `ConfidenceIntervalPlus(level)` (which also returns $\mathrm{SE}_b$).
 
 ## Intercept: standard error, t, p-value, confidence interval
 
