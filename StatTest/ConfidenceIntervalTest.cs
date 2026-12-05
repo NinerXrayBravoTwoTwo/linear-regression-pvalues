@@ -130,12 +130,12 @@ public class ConfidenceIntervalTest(ITestOutputHelper testOutputHelper)
     }
 
     [Fact]
-    public void TestConfidenceIntervalWithZeroData()
+    public void ConfidenceInterval_MatchesConfidenceIntervalPlus()
     {
         // Arrange
         var dataPoints = new List<(double x, double y)>
         {
-            (RandomGen.Next(RandomGen.Next(0, 10)), RandomGen.Next(RandomGen.Next(0, 10))),
+            (1.0, 2.0),
             (2.0, 3.0),
             (3.0, 5.0),
             (4.0, 4.0),
