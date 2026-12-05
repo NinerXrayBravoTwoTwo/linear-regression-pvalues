@@ -3,7 +3,9 @@ using LinearRegression;
 namespace RegressionTest;
 
 /// <summary>
-///     Tests for the experimental <see cref="RegressionQValue" /> (Benjamini-Hochberg q-values).
+///     Tests for <see cref="RegressionQValue" />: instance Q-value and static
+///     <see cref="RegressionQValue.BenjaminiHochberg" /> (Benjamini-Hochberg FDR q-values).
+///     Holm and Benjamini-Yekutieli are covered in <see cref="MultipleTestingTests" />.
 ///     Reference values: statsmodels <c>multipletests(p, method="fdr_bh")</c>, which agrees with
 ///     R <c>p.adjust(p, "BH")</c> and SciPy <c>false_discovery_control</c>.
 /// </summary>
@@ -126,6 +128,18 @@ public class RegressionQValueTests
 
         Assert.Equal(r.QValue(family), RegressionQValue.BenjaminiHochberg(family)[^1], 12);
         Assert.Empty(RegressionQValue.BenjaminiHochberg([]));
+    }
+
+    [Fact]
+    public void QValue_FamilyWithTies_AgreesWithStaticBenjaminiHochberg()
+    {
+        var r = Sample();
+        double[] family = [r.PValue, 0.2, r.PValue, 0.05, r.PValue];
+        var q = RegressionQValue.BenjaminiHochberg(family);
+        var instance = r.QValue(family);
+        Assert.Equal(instance, q[0], 12);
+        Assert.Equal(instance, q[2], 12);
+        Assert.Equal(instance, q[4], 12);
     }
 
     [Fact]

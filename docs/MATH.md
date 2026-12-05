@@ -298,6 +298,10 @@ $$
 q_{(i)}^{\mathrm{BY}} = \min_{k \ge i} \min\bigl(1,\, p_{(k)}\, m\, c(m) / k\bigr)
 $$
 
+**Caveats.** When the tests share subjects and may not be independent, use Benjamini–Yekutieli or Holm
+rather than Benjamini–Hochberg. Adjust the full family of tests you ran, not a pre-filtered subset.
+With a curve fit, the p-values being adjusted are those of the linearized slope.
+
 ## Worked example (tiny5)
 
 $x = 1, 2, 3, 4, 5$ and $y = 2, 4, 5, 4, 5$, so $n = 5$ and $\mathrm{df} = 3$.
