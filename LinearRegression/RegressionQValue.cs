@@ -1,7 +1,7 @@
 ﻿namespace LinearRegression
 {
     /// <summary>
-    ///     Experimental. A <see cref="RegressionPvalue" /> that can also adjust a slope's p-value within a family of
+    ///     A <see cref="RegressionPvalue" /> that can also adjust a slope's p-value within a family of
     ///     tests, for example many regressions from one data dredge. Three static batch methods are available:
     ///     <see cref="BenjaminiHochberg" /> (FDR q-values, under independence or PRDS),
     ///     <see cref="BenjaminiYekutieli" /> (FDR q-values under arbitrary dependence), and <see cref="Holm" />
@@ -15,8 +15,7 @@
         // passed in, so a cached value would be wrong for the next call with a different family.
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="RegressionQValue"/> class with the specified data points.
-        /// Experimental class to compute Q-values for regression slopes.
+        /// Initializes a new instance of the <see cref="RegressionQValue"/> class from a list of (x, y) points.
         /// </summary>
         /// <param name="dataPoints">A list of tuples representing the data points for regression analysis.</param>
         public RegressionQValue(List<(double x, double y)> dataPoints) : base(dataPoints)
@@ -192,6 +191,9 @@
 
         /// <summary>
         /// Calculates the Q-value (FDR-adjusted P-value) for the regression slope using the Benjamini-Hochberg procedure.
+        /// Tied p-values receive the same q-value as the static <see cref="BenjaminiHochberg" /> method: this method
+        /// ranks the first of any ties, while the static method sorts stably by input index, and the step-up
+        /// cumulative minimum makes the results agree.
         /// </summary>
         /// <param name="pValues">
         /// P-values of the whole family of tests, normally including this regression's own <see cref="RegressionPvalue.PValue" />

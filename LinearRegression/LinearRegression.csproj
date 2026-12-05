@@ -22,7 +22,7 @@
 		<Authors>Jillian England</Authors>
 		<Company>Hyperfaceted</Company>
 		<Copyright>Copyright © Jillian England 2001–2026</Copyright>
-		<Description>Lightweight bivariate (x, y) linear regression for .NET: slope, intercept, correlation, R², slope p-value, confidence intervals, margin of error, and experimental Benjamini-Hochberg q-values. Lineage from 1978 TI-58/59 calculator algorithms.</Description>
+		<Description>Bivariate (x, y) linear regression for .NET: slope and intercept p-values, standard errors and confidence intervals; mean-response and prediction intervals; residuals and diagnostics; exponential, power and logarithmic curve fits; Benjamini-Hochberg, Benjamini-Yekutieli and Holm multiple-testing adjustment. Lineage from 1978 TI-58/59 calculator algorithms.</Description>
 		<PackageTags>regression;linear-regression;statistics;p-value;confidence-interval;fdr;q-value;dotnet</PackageTags>
 		<PackageProjectUrl>https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues</RepositoryUrl>

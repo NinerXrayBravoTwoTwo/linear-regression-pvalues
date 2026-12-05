@@ -22,7 +22,7 @@ NuGet package: [`LinearRegression.Pvalues`](https://www.nuget.org/packages/Linea
 - **Point ids** — optionally tag each (x, y) with a string id that stays aligned with the data.
 - **Numerically stable streaming** — Welford updates (with Dec and Merge support) keep results accurate for data
   far from zero, e.g. x = 1e9 + small, where raw sums of squares cancel.
-- **Experimental q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
+- **Q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
 - **No exceptions for ordinary bad data** — undefined results come back as `double.NaN`; the few
   exceptions are listed in the API overview.
 - `Regression` and `RegressionPvalue` are marked `[Serializable]`.
@@ -131,13 +131,13 @@ var withIds = new RegressionPvalue(new[] { "a", "b", "c", "d", "e" }, xs, ys);
 fromSpans.AddRange(new double[] { 6, 7 }, new double[] { 7, 9 });    // same as Add(x, y) for each pair
 ```
 
-### Experimental: q-values (false discovery rate)
+### Q-values and multiple-testing adjustment
 
 When many regressions are screened at once, `RegressionQValue` adjusts a slope's p-value against
 the whole family. `QValue` and `BenjaminiHochberg` use the Benjamini-Hochberg FDR procedure
 (independence or PRDS). `BenjaminiYekutieli` is the FDR procedure that holds under arbitrary
 dependence. `Holm` returns FWER-adjusted p-values (not q-values) and also holds under arbitrary
-dependence; it is uniformly more powerful than Bonferroni. This class is experimental and may change.
+dependence; it is uniformly more powerful than Bonferroni.
 
 ```csharp
 var a = new RegressionQValue(new List<(double x, double y)> { (1, 2), (2, 3), (3, 5), (4, 4), (5, 6) });
@@ -145,6 +145,10 @@ var b = new RegressionQValue(new List<(double x, double y)> { (1, 5), (2, 1), (3
 
 double qA = a.QValue(new List<RegressionPvalue> { a, b });   // or a.QValue(listOfPValues)
 ```
+
+**Caveats.** Benjamini-Hochberg assumes the tests are independent or positively dependent. When tests
+share subjects, as in a dredge, use Benjamini-Yekutieli or Holm instead. Adjust the full family you
+tested, not a pre-filtered subset. With a curve fit, the p-values come from the linearized slope.
 
 ## API overview
 
@@ -202,7 +206,7 @@ arguments are methods.
 | `MarginOfError(bool useY = false, double confidenceLevel = 0.95)` | method | `(Mean, MarginOfError)` for mean of x or y; NaN when n < 2, any NaN or ±∞ point, or level outside (0, 1) |
 | `ToString()` | method | `Regression` summary plus ` PValue: …` (`n/a` when the p-value is NaN) |
 
-### `RegressionQValue : RegressionPvalue` — experimental
+### `RegressionQValue : RegressionPvalue`
 
 | Member | Kind | Notes |
 |---|---|---|

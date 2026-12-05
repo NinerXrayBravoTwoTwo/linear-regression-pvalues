@@ -23,6 +23,12 @@ The NuGet package carries the same notes in its README. The git history has note
   overloads with a curve or a `CurveTransform` (optional ids). The q-value uses the linearized-space slope p-value
   (for example m = 0 on (x, ln y) for an exponential fit).
 
+### Changed
+- `RegressionQValue` is now a stable public API
+  ([#34](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/issues/34)). The public API is
+  unchanged; future breaking changes will follow semver and need a major version bump. The NuGet package
+  description was updated to match the current API (also issue #35, item 4).
+
 ### Build and release
 - Dependabot: monthly NuGet and GitHub Actions updates, with minor and patch updates grouped into one PR per ecosystem.
 
