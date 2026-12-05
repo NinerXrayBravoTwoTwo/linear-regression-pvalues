@@ -220,6 +220,8 @@ arguments are methods.
 | `BenjaminiYekutieli(IReadOnlyList<double> pValues)` | static method | BY FDR q-values (BH with the extra factor c(m) = Σ 1/k) under arbitrary dependence; at m ≈ 300,000, c(m) ≈ 13.2; NaN in → NaN out, excluded from m |
 
 ## Release notes
+- **Version 1.6.0:  December 4, 2026** (new API, no breaking changes):
+- New `SlopeStandardError` on `RegressionPvalue`. New `Holm` and `BenjaminiYekutieli` batch adjustments on `RegressionQValue`; that class is now a stable public API. Span overloads and curve-fit constructors on `RegressionQValue`. `Add`/`Dec` keep `DataPoints` in step with the running sums.
 - **Version 1.5.0:  November 28, 2026** (new API, no breaking changes):
 - New residuals and regression diagnostics: `Residuals()` returns one `ResidualPoint` per stored point, in `DataPoints` order, with `X`, `Y`, `Fit`, `Residual`, `Standardized`, `Studentized`, `Leverage` and `CooksDistance`. For a residual-versus-x plot and for flagging outliers and influential points. `CurveResiduals()` is the curve-fit version: `X`, `Y`, `Fit` and `Residual` in original units, with the scaled fields from the linearized fit.
 - **Version 1.4.0:  November 27, 2026** (new API, no breaking changes):
