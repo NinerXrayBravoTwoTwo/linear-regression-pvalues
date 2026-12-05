@@ -24,8 +24,6 @@ public class RegressionTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void StatTestInitializeWithDataPoints()
     {
-
-        // Create a PValueStat instance with insufficient data points
         var dataPoints = new List<(double x, double y)>
         {
             (100, 99),

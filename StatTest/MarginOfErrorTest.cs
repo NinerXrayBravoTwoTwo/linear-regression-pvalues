@@ -8,7 +8,6 @@ public class MarginOfErrorTest(ITestOutputHelper testOutputHelper)
     public void MeanConfidenceWithVerify()
     {
         // Arrange
-        // Arrange
         var dataPoints = new List<(double x, double y)>
         {
             (1.0, 2.0),
