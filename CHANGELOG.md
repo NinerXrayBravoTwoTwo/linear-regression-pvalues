@@ -5,6 +5,11 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-04
+
+Minor version (semantic versioning): adds new public API (`SlopeStandardError`, `Holm`, `BenjaminiYekutieli`,
+span overloads, and curve-fit constructors on `RegressionQValue`) with no breaking changes.
+
 ### Added
 - `RegressionQValue.Holm` and `RegressionQValue.BenjaminiYekutieli`: static batch adjustments with the same
   contract as `BenjaminiHochberg` (aligned with the input; invalid entries excluded from m and returned as
@@ -276,6 +281,7 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.3.0...v1.4.0
