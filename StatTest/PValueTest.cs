@@ -7,15 +7,13 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueToString()
     {
-        // Create a PValueStat instance with 100 data points
         var dataPoints = new List<(double x, double y)>();
 
         double x = 0;
         double y = -1;
 
         while (x < 100)
-            dataPoints.Add((x++, y++)); // Changed to AddDataPoint to match the method in PValueStat
-        //
+            dataPoints.Add((x++, y++));
         var regression = new RegressionPvalue(dataPoints);
         var text = regression.ToString();
         testOutputHelper.WriteLine(text);
@@ -40,9 +38,8 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     }
 
     [Fact]
-    public void EmptyPValueIsNaN() // Fixed spelling: PValue -> PValue, Nan -> NaN
+    public void EmptyPValueIsNaN()
     {
-        // Create
         var test = new RegressionPvalue();
         Assert.True(test.IsNaN);
     }
@@ -51,7 +48,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     public void NewRegressionFromDataPointsHasSameValues()
     {
         var dataPoints = new List<(double x, double y)>();
-
 
         double x = 0;
         double y = -1;
@@ -62,18 +58,13 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
         var original = new RegressionPvalue(dataPoints);
         var newFromDataPoints = new RegressionPvalue(original.DataPoints.ToList());
 
-        // Assert that the new instance has the same data points as the original
         Assert.Equal(original.DataPoints.Count(), newFromDataPoints.DataPoints.Count());
         for (int i = 0; i < original.DataPoints.Count(); i++)
         {
             Assert.Equal(original.DataPoints.ElementAt(i).x, newFromDataPoints.DataPoints.ElementAt(i).x);
             Assert.Equal(original.DataPoints.ElementAt(i).y, newFromDataPoints.DataPoints.ElementAt(i).y);
         }
-        //Assert that Slope of the new instance is the same as the original
         Assert.Equal(original.Slope, newFromDataPoints.Slope);
-
-        // Assert that R2 of the new instance is the same as the original
-
 
     }
 
@@ -101,21 +92,19 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void KnownDatasetStat()
     {
-        // Create a PValueStat instance with three data points
         var dataPoints = new List<(double x, double y)>();
-
 
         double x = 0;
         double y = -1;
 
         while (x < 100)
-            dataPoints.Add((x++, y++)); // Changed to AddDataPoint to match the method in PValueStat
+            dataPoints.Add((x++, y++));
 
         var stat = new RegressionPvalue(dataPoints);
         testOutputHelper.WriteLine(stat.ToString());
 
         Assert.False(stat.IsNaN);
-        Assert.Equal(100, stat.DataPointsCount()); // Check if the number of data points is correct
+        Assert.Equal(100, stat.DataPointsCount());
 
         Assert.Equal(0, stat.MinX);
         Assert.Equal(1, stat.Correlation);
@@ -123,7 +112,7 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
         Assert.Equal(1, stat.Slope);
 
         testOutputHelper.WriteLine(stat.PValue
-            .ToString($"P-value: {stat.PValue:F4}")); // Print P-Value with 4 decimal places
+            .ToString($"P-value: {stat.PValue:F4}"));
     }
 
     [Fact]
@@ -135,7 +124,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
             (2, 3)
         };
         var stat = new RegressionPvalue(dataPoints);
-        // Assert that DataPoints is accessible and contains the expected data
         Assert.NotNull(stat.DataPoints);
         Assert.Equal(2, stat.DataPoints.Count());
         Assert.Equal((1, 2), stat.DataPoints.ElementAt(0));
@@ -145,7 +133,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithInsufficientDataReturnsNaN()
     {
-        // Create a PValueStat instance with insufficient data points
         var dataPoints = new List<(double x, double y)>
         {
             (1, 2),
@@ -159,7 +146,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithSufficientDataReturnsValidValue()
     {
-        // Create a PValueStat instance with sufficient data points
         var dataPoints = new List<(double x, double y)>
         {
             (1, 2),
@@ -167,10 +153,7 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
             (3, 4)
         };
         var stat = new RegressionPvalue(dataPoints);
-        // Add 3 data points
 
-
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -185,11 +168,8 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
             (3, 1)
         };
 
-        // Create a PValueStat instance with sufficient data points
         var stat = new RegressionPvalue(dataPoints);
-        // Add 3 data points with a negative slope
 
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -201,11 +181,10 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
 
         var j = 0;
         while (j < 1000)
-            dataPoints.Add((j++, 2 * j + 1)); // Changed to AddDataPoint to match the method in PValueStat
+            dataPoints.Add((j++, 2 * j + 1));
 
         var stat = new RegressionPvalue(dataPoints);
 
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -219,9 +198,7 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
             (1, 3),
             (1, 4)
         };
-        // Create a PValueStat instance with no variation in X
         var stat = new RegressionPvalue(dataPoints);
-
 
         testOutputHelper.WriteLine(stat.ToString());
 
@@ -238,13 +215,10 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
             (2, 3),
             (3, 4)
         };
-        // Create a PValueStat instance
         var stat = new RegressionPvalue(dataPoints);
-        // Add data points with NaN values
 
         testOutputHelper.WriteLine(stat.ToString());
 
-        // Assert that PValue returns NaN
         var pValue = stat.PValue;
         Assert.True(double.IsNaN(pValue), "P-value should be NaN when data contains NaN values.");
     }
@@ -252,7 +226,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithAllNaNValuesReturnsNaN()
     {
-        // Create a PValueStat instance
         var dataPoints = new List<(double x, double y)>
         {
             (double.NaN, double.NaN),
@@ -260,14 +233,10 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
             (double.NaN, double.NaN)
         };
 
-        // Initialize with an empty list to avoid null reference
-
         var stat = new RegressionPvalue(dataPoints);
-        // Add data points with all NaN values
 
         testOutputHelper.WriteLine(stat.ToString());
 
-        // Assert that PValue returns NaN
         var pValue = stat.PValue;
         Assert.True(double.IsNaN(pValue), "P-value should be NaN when all data points are NaN.");
     }
@@ -275,25 +244,20 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithSingleDataPointReturnsNaN()
     {
-        // Create a PValueStat instance
-        // Create a PValueStat instance
         var dataPoints = new List<(double x, double y)>
         {
             (1, 2)
         };
         var stat = new RegressionPvalue(dataPoints);
-        // Add a single data point
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns NaN (it used to throw, despite this test's name)
+        // PValue is NaN (it used to throw)
         Assert.True(double.IsNaN(stat.PValue));
     }
 
     [Fact]
     public void PValueWithTwoDataPointsReturnsNaN()
     {
-        // Create a PValueStat instance
 
-        // Create a PValueStat instance
         var dataPoints = new List<(double x, double y)>
         {
             (1, 2),
@@ -302,18 +266,15 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
 
         var stat = new RegressionPvalue(dataPoints);
 
-
-        // Add two data points
         testOutputHelper.WriteLine(stat.ToString());
 
-        // Assert that PValue returns NaN (it used to throw, despite this test's name)
+        // PValue is NaN (it used to throw)
         Assert.True(double.IsNaN(stat.PValue));
     }
 
     [Fact]
     public void PValueWithThreeDataPointsReturnsValidValue()
     {
-        // Create a PValueStat instance with three data points
         var dataPoints = new List<(double x, double y)>
         {
             (1, 2),
@@ -323,9 +284,7 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
 
         var stat = new RegressionPvalue(dataPoints);
 
-
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -333,17 +292,15 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithNegativeSlopeAndNaNReturnsNaN()
     {
-        // Create a PValueStat instance
         var dataPoints = new List<(double x, double y)>
         {
             (1, 3),
-            (2, double.NaN), // Introduce NaN
+            (2, double.NaN),
             (3, 1)
         };
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns NaN
         var pValue = stat.PValue;
         Assert.True(double.IsNaN(pValue), "P-value should be NaN when data contains NaN values.");
     }
@@ -351,11 +308,10 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithZeroSlopeAndNaNReturnsNaN()
     {
-        // Create a PValueStat instance
         var dataPoints = new List<(double x, double y)>
         {
             (1, 2),
-            (2, double.NaN), // Introduce NaN
+            (2, double.NaN),
             (3, 2)
         };
 
@@ -363,7 +319,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
 
         testOutputHelper.WriteLine(stat.ToString());
 
-        // Assert that PValue returns NaN
         var pValue = stat.PValue;
         Assert.True(double.IsNaN(pValue), "P-value should be NaN when data contains NaN values.");
     }
@@ -371,16 +326,13 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndNaNReturnsNaN()
     {
-        // Create a PValueStat instance with a large dataset
         var dataPoints = new List<(double x, double y)>();
-
 
         for (var i = 0; i < 1000; i++) dataPoints.Add(i % 100 == 0 ? (i, double.NaN) : (i, 2 * i + 1)); // Linear relationship
         // Introduce NaN every 100th point
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns NaN due to NaN in data
         var pValue = stat.PValue;
         Assert.True(double.IsNaN(pValue), "P-value should be NaN when data contains NaN values.");
     }
@@ -388,11 +340,9 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndNoVariationInXReturnsNaN()
     {
-        // Create a PValueStat instance with no variation in X
         var dataPoints = new List<(double x, double y)>();
         for (var i = 0; i < 1000; i++) dataPoints.Add((1, i)); // All X values are 1
 
-        // Initialize with an empty list to avoid null reference    
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
@@ -404,11 +354,9 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndNoVariationInXDescendingYReturnsNaN()
     {
-        // Create a PValueStat instance with no variation in X
         var dataPoints = new List<(double x, double y)>();
         for (var i = 0; i < 1000; i++) dataPoints.Add((1, 1000 - i)); // All X values are 1
 
-        // Initialize with an empty list to avoid null reference    
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
@@ -419,12 +367,10 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithAllPointsIdenticalReturnsNaN()
     {
-        // Create a PValueStat instance with a large dataset
 
         var dataPoints = new List<(double x, double y)>();
         for (var i = 0; i < 1000; i++) dataPoints.Add((1, 5));
 
-        // Initialize with an empty list to avoid null reference    
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
@@ -447,7 +393,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
 
         testOutputHelper.WriteLine(stat.ToString());
 
-        // Assert that PValue returns NaN
         var pValue = stat.PValue;
         Assert.True(double.IsNaN(pValue), "P-value should be NaN when data contains NaN values.");
     }
@@ -455,8 +400,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithNegativeAndPositiveValuesReturnsValidValue()
     {
-        // Create a PValueStat instance
-        // Add data points with both negative and positive values
         var dataPoints = new List<(double x, double y)>
         {
             (-1, -2),
@@ -467,7 +410,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -475,8 +417,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeNegativeValuesReturnsValidValue()
     {
-        // Create a PValueStat instance
-        // Add data points with large negative values
         var dataPoints = new List<(double x, double y)>
         {
             (-1000, -2000),
@@ -486,7 +426,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -494,8 +433,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargePositiveValuesReturnsValidValue()
     {
-        // Create a PValueStat instance
-        // Add data points with large positive values
         var dataPoints = new List<(double x, double y)>
         {
             (1000, 2000),
@@ -507,7 +444,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
 
         testOutputHelper.WriteLine(stat.ToString());
 
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -515,8 +451,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithMixedSignValuesReturnsValidValue()
     {
-        // Create a PValueStat instance
-        // Add data points with mixed sign values
         var dataPoints = new List<(double x, double y)>
         {
             (-1, -2),
@@ -526,7 +460,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -534,7 +467,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndMixedSignValuesReturnsValidValue()
     {
-        // Create a PValueStat instance with a large dataset
         var dataPoints = new List<(double x, double y)>();
 
         for (var i = -500; i < 500; i++) dataPoints.Add((i, 2 * i + 1)); // Linear relationship with mixed signs
@@ -543,7 +475,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
 
         testOutputHelper.WriteLine(stat.ToString());
 
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -551,7 +482,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndAllYZeroReturnsNaN()
     {
-        // Create a PValueStat instance with a large dataset
         var dataPoints = new List<(double x, double y)>();
         for (var i = 0; i < 1000; i++) dataPoints.Add((i, 0)); // All Y values are zero
         var stat = new RegressionPvalue(dataPoints);
@@ -564,13 +494,11 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndNegativeValuesReturnsValidValue()
     {
-        // Create a PValueStat instance with a large dataset
         var dataPoints = new List<(double x, double y)>();
         for (var i = 0; i < 1000; i++) dataPoints.Add((i, -2 * i - 1)); // Linear relationship with negative values
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -578,13 +506,11 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndPositiveValuesReturnsValidValue()
     {
-        // Create a PValueStat instance with a large dataset
         var dataPoints = new List<(double x, double y)>();
         for (var i = 0; i < 1000; i++) dataPoints.Add((i, 2 * i + 1)); // Linear relationship with positive values
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -592,7 +518,6 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndConstantYReturnsNaN()
     {
-        // Create a PValueStat instance with a large dataset
         var dataPoints = new List<(double x, double y)>();
         for (var i = 0; i < 1000; i++) dataPoints.Add((i, 5)); // All Y values are constant
         var stat = new RegressionPvalue(dataPoints);
@@ -605,15 +530,11 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void PValueWithLargeDatasetAndNegativeSlopeReturnsValidValue()
     {
-        // Create a PValueStat instance with a large dataset
         var dataPoints = new List<(double x, double y)>();
         for (var i = 0; i < 1000; i++) dataPoints.Add((i, 1000 - i)); // Negative slope
-        // Add data points with a negative slope
-        // Create a PValueStat instance with a large dataset
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }
@@ -623,16 +544,12 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     {
         var dataPoints = new List<(double x, double y)>();
 
-
         for (var i = 0; i < 1000; i++)
             dataPoints.Add((i, 2 * i + 1)); // Linear relationship with positive slope
 
-        // Create a PValueStat instance with sufficient data points
-        // Create a PValueStat instance with a large dataset.
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());
-        // Assert that PValue returns a valid double value
         var pValue = stat.PValue;
         Assert.True(pValue is >= 0 and <= 1, "P-value should be between 0 and 1.");
     }

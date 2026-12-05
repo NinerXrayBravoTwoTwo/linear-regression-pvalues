@@ -50,6 +50,8 @@ The NuGet package carries the same notes in its README. The git history has note
   ([#35](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/issues/35)).
 - `RegressionTest.MergeStat` now uses a fixed-seed `Random`, so the whole suite is deterministic. The unused
   `StatTest/RandomGen.cs` helper (unseeded) was removed.
+- Removed stale test comments left over from the old `PValueStat` / `AddDataPoint` names
+  ([#37](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/issues/37)).
 
 ## [1.5.0] - 2026-11-28
 
