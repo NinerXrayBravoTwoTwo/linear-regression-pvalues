@@ -22,12 +22,13 @@ each item, so nothing disappears silently. Statistics did not change. Tests: 86 
 | 15 | `StatTest/QValueCalculator.cs` | Test-only Benjamini-Hochberg implementation | **Kept** as a test reference | — |
 | 16 | `Regression.Add(Regression other)` | Older way to combine two regressions in place; its doc said "DEPRECATED, use Merge" | **Removed** (Jill's decision, 2026-11-21). `Merge` replaces it. Callers updated: `RegressionTest.StatAddStat` and `StatAddStatWithNaN` now use `original.Merge(original)` (the form Jill used on main in 5659b42). Before removal, a check showed bit-identical sums, N and min/max (and the same `IsNaN`) for both on normal, NaN, ±∞ and empty inputs. Differences: `Merge` returns a new instance instead of changing the caller, and `Merge(null)` throws `ArgumentNullException` where `Add(null)` threw `NullReferenceException`. Breaking change, noted in CHANGELOG | "Remove Add(Regression); Merge replaces it" (PR 4) |
 
-## Left for Jill to decide (not changed)
+## Left for Jill to decide
 
 - ~~`RegressionTest.StatTestAccessDataPoints` and `RegressionTest.KnownDatasetStat` are identical tests.~~ Resolved: `KnownDatasetStat` (still identical apart from a blank line) was removed.
 - ~~`PValueWithSingleDataPointReturnsNaN` and `PValueWithTwoDataPointsReturnsNaN` assert a throw, not NaN.~~ Resolved: `PValue` now returns NaN for n < 3, so the names are accurate.
-- `PValueWithMixedDataTypesReturnsNaN`: its comment mentions "string, null", but the data is only a NaN.
-- `TestConfidenceIntervalWithZeroData` uses random data for its first point. It only checks that `ConfidenceInterval` and `ConfidenceIntervalPlus` agree, so it can't fail on a value, but the name doesn't describe it.
+- ~~`PValueWithMixedDataTypesReturnsNaN`: its comment mentions "string, null", but the data is only a NaN.~~ Resolved: renamed to `PValueWithNaNYReturnsNaN` and the comments were corrected (issue #35).
+- ~~`TestConfidenceIntervalWithZeroData` uses random data for its first point. It only checks that `ConfidenceInterval` and `ConfidenceIntervalPlus` agree, so it can't fail on a value, but the name doesn't describe it.~~ Resolved: renamed to `ConfidenceInterval_MatchesConfidenceIntervalPlus`; the first point is now the fixed pair (1.0, 2.0) (issue #35).
 - ~~`Regression.ToString()` throws `DivideByZeroException` on an empty instance (via `VarianceX`).~~ Resolved: `VarianceX`/`VarianceY` use n − 1 and return NaN for N < 2, and `ToString()` prints `MinMax: x(n/a) y(n/a)` when empty.
-- `QValueTest` has an unused `testOutputHelper` parameter (warning CS9113).
-- XML `cref="RegressionQvalue"` (wrong case) in `RegressionQValue` constructors. Fix in the XML-docs PR.
+- ~~`QValueTest` has an unused `testOutputHelper` parameter (warning CS9113).~~ Resolved: the unused parameter is gone (verified 2026-12-04).
+- ~~XML `cref="RegressionQvalue"` (wrong case) in `RegressionQValue` constructors. Fix in the XML-docs PR.~~ Resolved: constructors use `cref="RegressionQValue"` (verified 2026-12-04).
+- ~~Package `<Description>` mentioned only experimental Benjamini-Hochberg q-values.~~ Resolved: rewritten in PR 36 (issue #34); also issue #35, item 4.

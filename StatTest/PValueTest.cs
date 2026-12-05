@@ -433,19 +433,16 @@ public class PValueTest(ITestOutputHelper testOutputHelper)
     }
 
     [Fact]
-    public void PValueWithMixedDataTypesReturnsNaN()
+    public void PValueWithNaNYReturnsNaN()
     {
-        // Create a PValueStat instance
-        // Add data points with mixed types (e.g., string, null)
+        // Three numeric points, one of them a NaN y.
         var dataPoints = new List<(double x, double y)>
         {
             (1, 2),
-            (2, double.NaN), // Introduce NaN
+            (2, double.NaN),
             (3, 4)
         };
 
-
-        // Initialize with an empty list to avoid null reference    
         var stat = new RegressionPvalue(dataPoints);
 
         testOutputHelper.WriteLine(stat.ToString());

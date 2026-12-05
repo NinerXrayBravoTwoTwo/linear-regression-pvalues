@@ -123,11 +123,11 @@ public class RegressionTest(ITestOutputHelper testOutputHelper)
     [Fact]
     public void MergeStat()
     {
-        // set up
+        // set up: 500 pseudo-random points in [0, 100), fixed seed so every run uses the same data
+        var rng = new Random(20261204);
         var original = new Regression();
-        double x = 0;
-        while (x++ < 500)
-            original.Add(RandomGen.NextDouble() * 100, RandomGen.NextDouble() * 100);
+        for (var i = 0; i < 500; i++)
+            original.Add(rng.NextDouble() * 100, rng.NextDouble() * 100);
 
         Assert.False(original.IsNaN);
 

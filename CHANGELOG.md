@@ -44,6 +44,13 @@ The NuGet package carries the same notes in its README. The git history has note
   (O(n) only then). On `Regression` itself, removing the last occurrence of the current min or max still leaves that
   extreme unchanged. The cached slope p-value is invalidated after `Add`/`Dec`. Adding a NaN or ∞ poisons the running sums (a double cannot un-add NaN); when `Dec` removes the last non-finite point, the sums are rebuilt from the remaining stored points so the instance again matches a fresh one.
 
+### Housekeeping
+- Renamed two misnamed tests and struck through resolved notes in `docs/SCAFFOLDING.md`. The package
+  description was already updated in PR 36
+  ([#35](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/issues/35)).
+- `RegressionTest.MergeStat` now uses a fixed-seed `Random`, so the whole suite is deterministic. The unused
+  `StatTest/RandomGen.cs` helper (unseeded) was removed.
+
 ## [1.5.0] - 2026-11-28
 
 Minor version (semantic versioning): adds new public API (`Residuals`/`CurveResiduals` and `ResidualPoint`)
