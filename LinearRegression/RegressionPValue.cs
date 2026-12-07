@@ -186,6 +186,15 @@ public partial class RegressionPvalue : Regression
     /// </summary>
     private double ComputeSlopeStandardError(double sxx, int n) => Math.Sqrt(ResidualSumOfSquares / (n - 2) / sxx);
 
+    /// <summary>True when the slope t-test is defined (see <see cref="IsSlopeTestDefined" />). For stacked slope tests.</summary>
+    internal bool SlopeTestDefined => IsSlopeTestDefined();
+
+    /// <summary>RSS = sum of squared residuals behind s² = RSS / (n − 2). For stacked slope tests.</summary>
+    internal double ResidualSumOfSquaresValue => ResidualSumOfSquares;
+
+    /// <summary>Sxx = sum((x − mean x)²), Welford-accumulated. For stacked slope tests.</summary>
+    internal double SumOfSquaresXValue => SumOfSquaresX;
+
     private double ResidualSumOfSquares
     {
         get

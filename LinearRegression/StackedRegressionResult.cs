@@ -32,7 +32,20 @@ public readonly record struct StackedLinePoint(
     [property: JsonPropertyOrder(1)] double YHat,
     [property: JsonPropertyOrder(2)] double MeanLower,
     [property: JsonPropertyOrder(3)] double MeanUpper,
-    [property: JsonPropertyOrder(4)] bool InRange);
+    [property: JsonPropertyOrder(4)] bool InRange)
+{
+    /// <summary>
+    ///     Lower bound of the <b>prediction</b> interval for a single new observation at <see cref="X" />
+    ///     (<see cref="RegressionPvalue.PredictionInterval" /> at the result's confidence level). Wider than
+    ///     <see cref="MeanLower" />. NaN when the fit or the confidence level is invalid.
+    /// </summary>
+    [JsonPropertyOrder(5)]
+    public double PredictionLower { get; init; } = double.NaN;
+
+    /// <summary>Upper bound of the prediction interval at <see cref="X" />. See <see cref="PredictionLower" />.</summary>
+    [JsonPropertyOrder(6)]
+    public double PredictionUpper { get; init; } = double.NaN;
+}
 
 /// <summary>
 ///     The fitted line and inference for one Z level in a <see cref="StackedRegressionResult" />.
@@ -68,7 +81,22 @@ public readonly record struct StackedLevelFit(
     [property: JsonPropertyOrder(11)] StackedInterval InterceptCI,
     [property: JsonPropertyOrder(12)] double XMin,
     [property: JsonPropertyOrder(13)] double XMax,
-    [property: JsonPropertyOrder(14)] IReadOnlyList<StackedLinePoint> Line);
+    [property: JsonPropertyOrder(14)] IReadOnlyList<StackedLinePoint> Line)
+{
+    /// <summary>
+    ///     This level's input points, in input order, each with its id (null when the level was constructed
+    ///     without ids, or the id was null or empty), x, y, fitted ŷ and residual y − ŷ from
+    ///     <see cref="RegressionPvalue.Residuals" />. Ŷ and Residual are NaN when the fit is invalid.
+    /// </summary>
+    [JsonPropertyOrder(15)]
+    public IReadOnlyList<StackedObservedPoint> Points
+    {
+        get => _points ?? Array.Empty<StackedObservedPoint>();
+        init => _points = value;
+    }
+
+    private readonly IReadOnlyList<StackedObservedPoint>? _points;
+}
 
 /// <summary>
 ///     The displacement of one identified point between two consecutive Z levels.
@@ -127,7 +155,85 @@ public readonly record struct StackedUnpairedCount(
     [property: JsonPropertyOrder(3)] int UnpairedTo);
 
 /// <summary>
-///     The serializable result of <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int)" />:
+///     One input point of a stacked level, with its fitted value and residual. Returned in
+///     <see cref="StackedLevelFit.Points" />, in input order.
+/// </summary>
+/// <param name="Id">The point id when the level was constructed with <see cref="StackedLevelInput.WithIds" />
+///     and the id is non-empty; otherwise null.</param>
+/// <param name="X">The observed x.</param>
+/// <param name="Y">The observed y.</param>
+/// <param name="YHat">The fitted ŷ on this level's line at <paramref name="X" /> (same as
+///     <see cref="ResidualPoint.Fit" />). NaN when the fit is invalid (fewer than 3 points, non-finite data,
+///     or no variation in x).</param>
+/// <param name="Residual"><paramref name="Y" /> − <paramref name="YHat" />. NaN when the fit is invalid.</param>
+public readonly record struct StackedObservedPoint(
+    [property: JsonPropertyOrder(0)] string? Id,
+    [property: JsonPropertyOrder(1)] double X,
+    [property: JsonPropertyOrder(2)] double Y,
+    [property: JsonPropertyOrder(3)] double YHat,
+    [property: JsonPropertyOrder(4)] double Residual);
+
+/// <summary>
+///     Two-sample t-test that two adjacent levels have the same slope, using the pooled residual variance
+///     of the two independent fits. <see cref="SlopeDifference" /> is the later level's slope minus the
+///     earlier level's slope (increasing Z).
+/// </summary>
+/// <param name="FromZ">Z of the earlier level.</param>
+/// <param name="ToZ">Z of the later level.</param>
+/// <param name="SlopeDifference">Slope at <paramref name="ToZ" /> minus slope at <paramref name="FromZ" />.</param>
+/// <param name="StandardError">
+///     √(s_p² (1/Sxx_from + 1/Sxx_to)), where s_p² = (RSS_from + RSS_to) / (n_from + n_to − 4) is the
+///     pooled residual variance. NaN when either level's slope is undefined.
+/// </param>
+/// <param name="T"><see cref="SlopeDifference" /> / <see cref="StandardError" />.</param>
+/// <param name="DegreesOfFreedom">n_from + n_to − 4.</param>
+/// <param name="PValue">Two-tailed Student t p-value. NaN when the statistic is undefined (including a
+///     zero standard error with a zero difference).</param>
+public readonly record struct StackedSlopeComparison(
+    [property: JsonPropertyOrder(0)] double FromZ,
+    [property: JsonPropertyOrder(1)] double ToZ,
+    [property: JsonPropertyOrder(2)] double SlopeDifference,
+    [property: JsonPropertyOrder(3)] double StandardError,
+    [property: JsonPropertyOrder(4)] double T,
+    [property: JsonPropertyOrder(5)] double DegreesOfFreedom,
+    [property: JsonPropertyOrder(6)] double PValue);
+
+/// <summary>
+///     Overall homogeneity-of-slopes F test (ANCOVA parallel-slopes test): separate lines (one intercept
+///     and one slope per level) versus one common slope with a separate intercept per level. Levels whose
+///     slope is undefined are excluded.
+/// </summary>
+/// <param name="F">[(RSS_common − RSS_separate) / df1] / [RSS_separate / df2].</param>
+/// <param name="Df1">K − 1, where K is the number of valid levels.</param>
+/// <param name="Df2">N − 2K, where N is the number of points in the valid levels.</param>
+/// <param name="PValue">Upper-tail F p-value. NaN when fewer than 2 valid levels, df2 ≤ 0, or the
+///     statistic is 0/0.</param>
+public readonly record struct StackedSlopeHomogeneity(
+    [property: JsonPropertyOrder(0)] double F,
+    [property: JsonPropertyOrder(1)] double Df1,
+    [property: JsonPropertyOrder(2)] double Df2,
+    [property: JsonPropertyOrder(3)] double PValue);
+
+/// <summary>
+///     Optional labels and units for the x, y and z axes. Metadata only: it does not change the fit, and
+///     there are no axis bounds. Null fields mean "not supplied".
+/// </summary>
+/// <param name="XLabel">Label for the x axis.</param>
+/// <param name="XUnit">Unit for the x axis.</param>
+/// <param name="YLabel">Label for the y axis.</param>
+/// <param name="YUnit">Unit for the y axis.</param>
+/// <param name="ZLabel">Label for the stacking (z) axis.</param>
+/// <param name="ZUnit">Unit for the stacking (z) axis.</param>
+public sealed record StackedAxes(
+    [property: JsonPropertyOrder(0)] string? XLabel = null,
+    [property: JsonPropertyOrder(1)] string? XUnit = null,
+    [property: JsonPropertyOrder(2)] string? YLabel = null,
+    [property: JsonPropertyOrder(3)] string? YUnit = null,
+    [property: JsonPropertyOrder(4)] string? ZLabel = null,
+    [property: JsonPropertyOrder(5)] string? ZUnit = null);
+
+/// <summary>
+///     The serializable result of <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?)" />:
 ///     a schema version, the confidence level used, a shared x-grid, and one fitted level per input
 ///     dataset, sorted by Z. Use <see cref="ToJson" /> to hand the result to a consumer such as
 ///     PythonMathPlot. The JSON shape is documented in docs/stacked-regression-contract.md.
@@ -138,7 +244,7 @@ public sealed class StackedRegressionResult
     public const int CurrentSchemaVersion = 1;
 
     /// <summary>
-    ///     Creates a result. Prefer <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int)" />;
+    ///     Creates a result. Prefer <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?)" />;
     ///     this constructor exists so <see cref="FromJson" /> can rebuild a result.
     /// </summary>
     [JsonConstructor]
@@ -148,7 +254,8 @@ public sealed class StackedRegressionResult
         IReadOnlyList<double> xGrid,
         IReadOnlyList<StackedLevelFit> levels,
         IReadOnlyList<StackedDisplacement>? displacements = null,
-        IReadOnlyList<StackedUnpairedCount>? unpairedCounts = null)
+        IReadOnlyList<StackedUnpairedCount>? unpairedCounts = null,
+        IReadOnlyList<StackedSlopeComparison>? slopeComparisons = null)
     {
         SchemaVersion = schemaVersion;
         ConfidenceLevel = confidenceLevel;
@@ -156,6 +263,7 @@ public sealed class StackedRegressionResult
         Levels = levels ?? Array.Empty<StackedLevelFit>();
         Displacements = displacements ?? Array.Empty<StackedDisplacement>();
         UnpairedCounts = unpairedCounts ?? Array.Empty<StackedUnpairedCount>();
+        SlopeComparisons = slopeComparisons ?? Array.Empty<StackedSlopeComparison>();
     }
 
     /// <summary>Schema version of this result. The current library writes <see cref="CurrentSchemaVersion" />.</summary>
@@ -191,6 +299,27 @@ public sealed class StackedRegressionResult
     /// </summary>
     [JsonPropertyOrder(5)]
     public IReadOnlyList<StackedUnpairedCount> UnpairedCounts { get; }
+
+    /// <summary>
+    ///     Pooled two-sample t-test of equal slopes for each pair of adjacent levels (sorted by Z), in
+    ///     increasing-Z order. Empty when there is only one level. A pair with an invalid level has NaN
+    ///     statistics.
+    /// </summary>
+    [JsonPropertyOrder(6)]
+    public IReadOnlyList<StackedSlopeComparison> SlopeComparisons { get; }
+
+    /// <summary>
+    ///     Overall homogeneity-of-slopes F test across the valid levels. All fields NaN when it cannot be
+    ///     computed (fewer than 2 valid levels, or df2 ≤ 0).
+    /// </summary>
+    [JsonPropertyOrder(7)]
+    public StackedSlopeHomogeneity SlopeHomogeneity { get; init; } = new(double.NaN, double.NaN, double.NaN, double.NaN);
+
+    /// <summary>
+    ///     Optional axis labels and units. All fields null when <c>Fit</c> was called without axes.
+    /// </summary>
+    [JsonPropertyOrder(8)]
+    public StackedAxes Axes { get; init; } = new();
 
     /// <summary>
     ///     Serialize this result to JSON: camelCase names, stable property order, indented.

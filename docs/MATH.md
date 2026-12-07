@@ -153,6 +153,35 @@ $$
 $s_k(x)$ is `PredictionStandardError(x)` at level $k$. The JSON contract, pairing rules and
 examples are in [docs/stacked-regression-contract.md](stacked-regression-contract.md).
 
+## Stacked extras: points, prediction band and slope tests
+
+Each stacked level also lists its input points with the fitted value and residual from
+`Residuals()` (see below). Each shared-grid line point carries the prediction interval
+$\hat y \pm t_{1-\alpha/2,\,n-2}\, s\sqrt{1 + 1/n + (x-\bar x)^2/S_{xx}}$ next to the
+mean-response band.
+
+**Adjacent slopes, pooled t-test.** For two adjacent levels, with the pooled residual variance
+$s_p^2 = (\mathrm{RSS}_1 + \mathrm{RSS}_2)/(n_1 + n_2 - 4)$:
+
+$$
+t = \frac{b_2 - b_1}{\sqrt{s_p^2\,(1/S_{xx,1} + 1/S_{xx,2})}}, \qquad \mathrm{df} = n_1 + n_2 - 4 .
+$$
+
+$b_2$ is the later level (higher Z). Pooling assumes a common error variance; it is the two-level
+case of the F test below (F = t²). The unpooled Welch form, $\sqrt{SE_1^2 + SE_2^2}$ with
+Welch–Satterthwaite df, is not reported.
+
+**Homogeneity of slopes, F test.** Separate lines (intercept and slope per level) versus a common
+slope with separate intercepts, over the K valid levels (N points):
+
+$$
+F = \frac{\sum_k S_{xx,k}\,(b_k - b_{\text{common}})^2 / (K - 1)}{\sum_k \mathrm{RSS}_k / (N - 2K)},
+\qquad b_{\text{common}} = \frac{\sum_k b_k S_{xx,k}}{\sum_k S_{xx,k}} .
+$$
+
+df₁ = K − 1, df₂ = N − 2K. NaN when K < 2 or df₂ ≤ 0. See
+[docs/stacked-regression-contract.md](stacked-regression-contract.md).
+
 ## Residuals, leverage and Cook's distance
 
 For each point $(x_i, y_i)$ the fitted value is $\hat y_i = \bar y + b\,(x_i - \bar x)$ and the **residual** is

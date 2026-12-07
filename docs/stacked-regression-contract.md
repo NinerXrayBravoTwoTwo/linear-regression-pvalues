@@ -28,6 +28,9 @@ var identified = StackedRegression.Fit(
         StackedLevelInput.WithIds(1.0, "t1", t1Points)
     ]);
 
+// Optional axis labels and units (metadata only), on either overload:
+var labelled = StackedRegression.Fit(levels, axes: new StackedAxes(YLabel: "CAC", YUnit: "Agatston"));
+
 // Or pass an explicit shared grid (copied, not aliased):
 var result = StackedRegression.Fit(levels, xGrid: new[] { 0.0, 2.0, 4.0, 6.0, 8.0 });
 
@@ -54,11 +57,17 @@ var copy = StackedRegressionResult.FromJson(json);
 ## JSON shape
 
 `ToJson()` writes indented camelCase JSON with a stable property order. The root object is
-`schemaVersion`, `confidenceLevel`, `xGrid`, `levels`, `displacements`, `unpairedCounts`.
+`schemaVersion`, `confidenceLevel`, `xGrid`, `levels`, `displacements`, `unpairedCounts`,
+`slopeComparisons`, `slopeHomogeneity`, `axes`.
 
-`schemaVersion` stays `1`. This work is still unreleased, and the new arrays are additive: older
-fields are unchanged, and `FromJson` treats missing `displacements` / `unpairedCounts` as empty.
-A published breaking change to this shape would need a new schema version.
+`schemaVersion` stays `1`. This work is still unreleased, and the new fields are additive: older
+fields are unchanged and keep their order. `FromJson` treats missing `displacements`,
+`unpairedCounts`, `slopeComparisons` and each level's `points` as empty, a missing
+`slopeHomogeneity` as all-NaN, and a missing `axes` as all-null. One caveat: a missing
+`predictionLower` / `predictionUpper` on a line point is read as `0`, not NaN, because
+System.Text.Json supplies the default for an absent value-type property. JSON written by this
+version always contains those keys. A published breaking change to this shape would need a new
+schema version.
 
 ### NaN policy
 
@@ -75,6 +84,8 @@ confidence level (`PValue` is the slope p-value; `YIntercept` is serialized as `
 mean-response interval at that x (`MeanResponseInterval`), not the wider prediction interval.
 `inRange` is true when that grid x lies inside this level's observed x-range `[xMin, xMax]`;
 false means an extrapolation (or an undefined range), and a renderer may fade or clip it.
+`predictionLower` / `predictionUpper` are the prediction interval for a single new observation at
+that x (`PredictionInterval`, same confidence level). It is wider than the mean-response band.
 
 Every level's `line` has the same length as `xGrid`, and `line[i].x` equals `xGrid[i]`. Mesh by
 index: connect `levels[k].line[i]` to `levels[k+1].line[i]` for each i.
@@ -106,11 +117,18 @@ cover [1, 5], so the grid ends are marked `inRange: false`. This is actual libra
       "xMin": 1,
       "xMax": 5,
       "line": [
-        { "x": 0, "yHat": 2.2, "meanLower": -0.7853992610189153, "meanUpper": 5.185399261018915, "inRange": false },
-        { "x": 2, "yHat": 3.4000000000000004, "meanLower": 1.8409260836498638, "meanUpper": 4.959073916350136, "inRange": true },
-        { "x": 4, "yHat": 4.6, "meanLower": 3.0409260836498637, "meanUpper": 6.159073916350136, "inRange": true },
-        { "x": 6, "yHat": 5.8, "meanLower": 2.8146007389810843, "meanUpper": 8.785399261018915, "inRange": false },
-        { "x": 8, "yHat": 7, "meanLower": 2.3227782509495922, "meanUpper": 11.677221749050407, "inRange": false }
+        { "x": 0, "yHat": 2.2, "meanLower": -0.7853992610189153, "meanUpper": 5.185399261018915, "inRange": false, "predictionLower": -1.924921858229978, "predictionUpper": 6.324921858229978 },
+        { "x": 2, "yHat": 3.4000000000000004, "meanLower": 1.8409260836498638, "meanUpper": 4.959073916350136, "inRange": true, "predictionLower": 0.15452883767941605, "predictionUpper": 6.645471162320584 },
+        { "x": 4, "yHat": 4.6, "meanLower": 3.0409260836498637, "meanUpper": 6.159073916350136, "inRange": true, "predictionLower": 1.3545288376794158, "predictionUpper": 7.8454711623205835 },
+        { "x": 6, "yHat": 5.8, "meanLower": 2.8146007389810843, "meanUpper": 8.785399261018915, "inRange": false, "predictionLower": 1.6750781417700216, "predictionUpper": 9.924921858229979 },
+        { "x": 8, "yHat": 7, "meanLower": 2.3227782509495922, "meanUpper": 11.677221749050407, "inRange": false, "predictionLower": 1.5247123474102908, "predictionUpper": 12.47528765258971 }
+      ],
+      "points": [
+        { "id": null, "x": 1, "y": 2, "yHat": 2.8, "residual": -0.8 },
+        { "id": null, "x": 2, "y": 4, "yHat": 3.4, "residual": 0.6 },
+        { "id": null, "x": 3, "y": 5, "yHat": 4, "residual": 1 },
+        { "id": null, "x": 4, "y": 4, "yHat": 4.6, "residual": -0.6 },
+        { "id": null, "x": 5, "y": 5, "yHat": 5.2, "residual": -0.19999999999999996 }
       ]
     },
     {
@@ -129,16 +147,36 @@ cover [1, 5], so the grid ends are marked `inRange: false`. This is actual libra
       "xMin": 0,
       "xMax": 8,
       "line": [
-        { "x": 0, "yHat": 0.7999999999999998, "meanLower": -1.161791656798781, "meanUpper": 2.7617916567987804, "inRange": true },
-        { "x": 2, "yHat": 2.9, "meanLower": 1.5128038162023898, "meanUpper": 4.28719618379761, "inRange": true },
-        { "x": 4, "yHat": 5, "meanLower": 3.8673590588532623, "meanUpper": 6.132640941146738, "inRange": true },
-        { "x": 6, "yHat": 7.1000000000000005, "meanLower": 5.712803816202389, "meanUpper": 8.487196183797609, "inRange": true },
-        { "x": 8, "yHat": 9.2, "meanLower": 7.238208343201219, "meanUpper": 11.16179165679878, "inRange": true }
+        { "x": 0, "yHat": 0.7999999999999998, "meanLower": -1.161791656798781, "meanUpper": 2.7617916567987804, "inRange": true, "predictionLower": -2.403592360537487, "predictionUpper": 4.003592360537487 },
+        { "x": 2, "yHat": 2.9, "meanLower": 1.5128038162023898, "meanUpper": 4.28719618379761, "inRange": true, "predictionLower": 0.012320869599342643, "predictionUpper": 5.787679130400657 },
+        { "x": 4, "yHat": 5, "meanLower": 3.8673590588532623, "meanUpper": 6.132640941146738, "inRange": true, "predictionLower": 2.22560763240478, "predictionUpper": 7.77439236759522 },
+        { "x": 6, "yHat": 7.1000000000000005, "meanLower": 5.712803816202389, "meanUpper": 8.487196183797609, "inRange": true, "predictionLower": 4.212320869599342, "predictionUpper": 9.987679130400657 },
+        { "x": 8, "yHat": 9.2, "meanLower": 7.238208343201219, "meanUpper": 11.16179165679878, "inRange": true, "predictionLower": 5.996407639462513, "predictionUpper": 12.403592360537486 }
+      ],
+      "points": [
+        { "id": null, "x": 0, "y": 1, "yHat": 0.7999999999999998, "residual": 0.20000000000000018 },
+        { "id": null, "x": 2, "y": 3, "yHat": 2.9, "residual": 0.10000000000000009 },
+        { "id": null, "x": 4, "y": 4, "yHat": 5, "residual": -1 },
+        { "id": null, "x": 6, "y": 8, "yHat": 7.1, "residual": 0.8999999999999999 },
+        { "id": null, "x": 8, "y": 9, "yHat": 9.2, "residual": -0.20000000000000018 }
       ]
     }
   ],
   "displacements": [],
-  "unpairedCounts": []
+  "unpairedCounts": [],
+  "slopeComparisons": [
+    {
+      "fromZ": 1,
+      "toZ": 2,
+      "slopeDifference": 0.45000000000000007,
+      "standardError": 0.2993047499344662,
+      "t": 1.5034843252522023,
+      "degreesOfFreedom": 6,
+      "pValue": 0.18340772065199087
+    }
+  ],
+  "slopeHomogeneity": { "f": 2.2604651162790703, "df1": 1, "df2": 6, "pValue": 0.18340772065199087 },
+  "axes": { "xLabel": null, "xUnit": null, "yLabel": null, "yUnit": null, "zLabel": null, "zUnit": null }
 }
 ```
 
@@ -218,6 +256,102 @@ Subject `a` regresses (y 2 → 1, `direction` −1), `e` progresses (y 5 → 7, 
   "rateYStandardDeviation": 1.514375558880073,
   "direction": -1
 }
+```
+
+## Raw points per level
+
+Each level has a `points` array, in input order, one entry per input point:
+
+- `id`: the point id when the level was built with `StackedLevelInput.WithIds` and the id is
+  non-empty; otherwise `null` (including an empty id).
+- `x`, `y`: the observed coordinates.
+- `yHat`: the fitted value on this level's line at that x, and `residual` = y − ŷ. Both come from
+  `RegressionPvalue.Residuals()` (its `Fit` and `Residual`). When the fit is invalid (fewer than 3
+  points, non-finite data, or no variation in x) both are NaN, written as JSON `null`.
+
+## Prediction band
+
+Each `line` point also has `predictionLower` and `predictionUpper`: the prediction interval for a
+single new observation at that grid x, `RegressionPvalue.PredictionInterval(x, confidenceLevel)`:
+
+$$
+\hat y \pm t_{1-\alpha/2,\;n-2}\; s\sqrt{1 + \frac{1}{n} + \frac{(x-\bar x)^2}{S_{xx}}}, \qquad s^2 = \frac{\mathrm{RSS}}{n-2}.
+$$
+
+`meanLower` / `meanUpper` stay the mean-response band (the same formula without the extra 1 under
+the square root). Both use the result's `confidenceLevel`; outside (0, 1) both are `null`.
+
+## Slope comparison
+
+### Adjacent levels: pooled two-sample t-test
+
+`slopeComparisons` has one entry per pair of adjacent levels (levels sorted by increasing Z), so
+K levels give K − 1 entries. Each entry tests H₀: the two levels have the same slope, using the two
+independent fits.
+
+$$
+s_p^2 = \frac{\mathrm{RSS}_1 + \mathrm{RSS}_2}{n_1 + n_2 - 4}, \qquad
+\mathrm{SE}(b_2 - b_1) = \sqrt{s_p^2\left(\frac{1}{S_{xx,1}} + \frac{1}{S_{xx,2}}\right)}, \qquad
+t = \frac{b_2 - b_1}{\mathrm{SE}(b_2 - b_1)}, \qquad \mathrm{df} = n_1 + n_2 - 4 .
+$$
+
+Level 1 is the earlier level (`fromZ`), level 2 the later (`toZ`). `slopeDifference` = b₂ − b₁, so a
+positive value means the slope increased with Z (the same later-minus-earlier convention as the
+displacement `deltaY`). The p-value is two-tailed, 2·F_t(−|t|; df).
+
+**Why pooled.** The denominator pools the two residual variances, which assumes the levels share
+one error variance. That matches df = n₁ + n₂ − 4 and the ANOVA decomposition used by the overall F
+test below: with exactly two levels, F = t² and the p-values are equal. The alternative is the
+unpooled (Welch) statistic, SE = √(SE₁² + SE₂²) with each level's own slope SE and the
+Welch–Satterthwaite df. It does not assume equal variances, but it is not exposed. If the levels'
+residual variances differ a lot, the pooled p-value can be off.
+
+Fields: `fromZ`, `toZ`, `slopeDifference`, `standardError`, `t`, `degreesOfFreedom`, `pValue`.
+If either level's slope is undefined, all statistics are NaN (`null`). If both fits are perfect
+(SE = 0) and the slopes differ, t is ±∞ (JSON `null`) and p = 0; if the slopes are equal, t and p
+are NaN (0/0).
+
+### All levels: homogeneity-of-slopes F test
+
+`slopeHomogeneity` is the ANCOVA parallel-slopes test: the full model (a separate intercept and a
+separate slope per level) against the reduced model (a separate intercept per level, one common
+slope).
+
+$$
+b_{\text{common}} = \frac{\sum_k b_k\,S_{xx,k}}{\sum_k S_{xx,k}}, \qquad
+\mathrm{RSS}_{\text{common}} - \mathrm{RSS}_{\text{separate}} = \sum_k S_{xx,k}\,(b_k - b_{\text{common}})^2,
+$$
+
+$$
+F = \frac{(\mathrm{RSS}_{\text{common}} - \mathrm{RSS}_{\text{separate}}) / \mathrm{df}_1}{\mathrm{RSS}_{\text{separate}} / \mathrm{df}_2},
+\qquad \mathrm{df}_1 = K - 1, \qquad \mathrm{df}_2 = N - 2K .
+$$
+
+K is the number of **valid** levels (slope defined: at least 3 points, all finite, x varies) and N
+their total point count. Invalid levels are left out. Fields: `f`, `df1`, `df2`, `pValue` (upper
+tail of F). The p-value is computed as the regularized incomplete beta I(d₂/2, d₁/2) at
+d₂/(d₂ + d₁·F), which keeps tiny tail probabilities that 1 − CDF would round to 0.
+
+NaN (`null`) when fewer than 2 valid levels or df₂ ≤ 0. When every valid level is a perfect fit
+and the slopes differ, F is +∞ (JSON `null`) and p = 0; when the slopes are also equal, F and p are
+NaN.
+
+Reference (scipy `linregress` and an OLS design-matrix comparison): tiny5 (z = 1) slope 0.6,
+wide (z = 2) slope 1.05, third = (1, 3), (2, 3.5), (3, 6), (4, 5), (5, 8), (6, 7) (z = 3) slope
+0.9286. Pooled pair tiny5 → wide: difference 0.45, SE 0.2993047499344661, t 1.5034843252522028,
+df 6, p 0.18340772065199126. Three-level homogeneity: F 0.969708396178988, df 2 and 10,
+p 0.41217764532838763.
+
+## Axis metadata
+
+Both `Fit` overloads take an optional last parameter `axes` (`StackedAxes`), with `XLabel`,
+`XUnit`, `YLabel`, `YUnit`, `ZLabel`, `ZUnit`. It is metadata only and does not change the fit.
+There are no axis bounds. When omitted, the result's `axes` object is present with every field
+`null`.
+
+```csharp
+var result = StackedRegression.Fit(levels, axes: new StackedAxes(
+    XLabel: "age", XUnit: "years", YLabel: "CAC", YUnit: "Agatston", ZLabel: "visit"));
 ```
 
 ## What the Python side does
