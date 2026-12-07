@@ -5,6 +5,17 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Changed
+- Cleanup (no public API or statistics changes): added [docs/API-MAP.md](docs/API-MAP.md), a short map
+  of the public entry points, linked from both READMEs. Renamed `LinearRegression/RegressionPValue.cs`
+  to `RegressionPvalue.cs` to match the class name. Marked `docs/SCAFFOLDING.md` as a closed historical
+  record. Removed the three internal wrapper accessors added for the stacked slope tests
+  (`SlopeTestDefined`, `ResidualSumOfSquaresValue`, `SumOfSquaresXValue`) by making the existing
+  private `IsSlopeTestDefined()`, `ResidualSumOfSquares` and `SumOfSquaresX` internal. Fixed the
+  README feature line that said "variance (n)" (it is n − 1), the README stacked feature line (now mentions
+  the extras), and a stale "constructor" reference to
+  `StackedLevelInput.WithIds`.
+
 ### Added
 - `StackedRegression.Fit`: independent linear fits at distinct Z levels, evaluated on a shared x-grid,
   with slope and intercept inference and a mean-response band. `ToJson` / `FromJson` use camelCase and

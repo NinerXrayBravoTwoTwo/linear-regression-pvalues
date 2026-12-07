@@ -28,7 +28,7 @@ public static partial class StackedRegression
         var nan = double.NaN;
         var a = from.Regression;
         var b = to.Regression;
-        if (!a.SlopeTestDefined || !b.SlopeTestDefined)
+        if (!a.IsSlopeTestDefined() || !b.IsSlopeTestDefined())
             return new StackedSlopeComparison(from.Z, to.Z, nan, nan, nan, nan, nan);
 
         var n1 = a.N;
@@ -38,8 +38,8 @@ public static partial class StackedRegression
         if (!(df > 0) || !double.IsFinite(diff))
             return new StackedSlopeComparison(from.Z, to.Z, diff, nan, nan, df > 0 ? df : nan, nan);
 
-        var pooled = (a.ResidualSumOfSquaresValue + b.ResidualSumOfSquaresValue) / df;
-        var se = Math.Sqrt(pooled * (1.0 / a.SumOfSquaresXValue + 1.0 / b.SumOfSquaresXValue));
+        var pooled = (a.ResidualSumOfSquares + b.ResidualSumOfSquares) / df;
+        var se = Math.Sqrt(pooled * (1.0 / a.SumOfSquaresX + 1.0 / b.SumOfSquaresX));
         if (!double.IsFinite(se))
             return new StackedSlopeComparison(from.Z, to.Z, diff, nan, nan, df, nan);
 
@@ -75,7 +75,7 @@ public static partial class StackedRegression
         var valid = new List<RegressionPvalue>();
         foreach (var level in fitted)
         {
-            if (level.Regression.SlopeTestDefined)
+            if (level.Regression.IsSlopeTestDefined())
                 valid.Add(level.Regression);
         }
 
@@ -87,9 +87,9 @@ public static partial class StackedRegression
         foreach (var r in valid)
         {
             n += r.N;
-            rssSeparate += r.ResidualSumOfSquaresValue;
-            sxxTotal += r.SumOfSquaresXValue;
-            weightedSlope += r.Slope * r.SumOfSquaresXValue;
+            rssSeparate += r.ResidualSumOfSquares;
+            sxxTotal += r.SumOfSquaresX;
+            weightedSlope += r.Slope * r.SumOfSquaresX;
         }
 
         var df1 = k - 1;
@@ -102,7 +102,7 @@ public static partial class StackedRegression
         foreach (var r in valid)
         {
             var d = r.Slope - common;
-            extra += r.SumOfSquaresXValue * d * d;
+            extra += r.SumOfSquaresX * d * d;
         }
 
         double f;

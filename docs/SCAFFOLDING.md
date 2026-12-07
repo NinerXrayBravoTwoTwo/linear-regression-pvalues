@@ -1,3 +1,5 @@
+> **Closed historical record.** Every item below is resolved; nothing here is open. Kept so earlier decisions are not lost.
+
 # Scaffolding review (2026-11-21)
 
 A record of unfinished or unused code found in a scan of `main` at `eb85e7b`, and what happened to

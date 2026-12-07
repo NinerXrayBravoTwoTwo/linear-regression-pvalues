@@ -164,10 +164,10 @@ public partial class RegressionPvalue : Regression
     /// <summary>
     ///     True when the slope t-test is defined: at least 3 points, all finite, and x varies.
     ///     Shared by <see cref="PValue" />, <see cref="ConfidenceInterval" />,
-    ///     <see cref="ConfidenceIntervalPlus" />, <see cref="MeanResponseInterval" /> and
-    ///     <see cref="PredictionInterval" />.
+    ///     <see cref="ConfidenceIntervalPlus" />, <see cref="MeanResponseInterval" />,
+    ///     <see cref="PredictionInterval" /> and the stacked slope tests.
     /// </summary>
-    private bool IsSlopeTestDefined() =>
+    internal bool IsSlopeTestDefined() =>
         DataPoints.Count() >= 3
         && !IsDataContainsNan
         && !IsDataContainsInf
@@ -178,7 +178,7 @@ public partial class RegressionPvalue : Regression
     ///     Corrected sum of squares of x: Sxx = sum((x - mean x)^2), accumulated with Welford's update
     ///     (see <see cref="Regression.CenteredSumSquaresX" />).
     /// </summary>
-    private double SumOfSquaresX => CenteredSumSquaresX;
+    internal double SumOfSquaresX => CenteredSumSquaresX;
 
     /// <summary>
     ///     Standard error of the slope: sqrt( (RSS / (n - 2)) / Sxx ).
@@ -186,16 +186,7 @@ public partial class RegressionPvalue : Regression
     /// </summary>
     private double ComputeSlopeStandardError(double sxx, int n) => Math.Sqrt(ResidualSumOfSquares / (n - 2) / sxx);
 
-    /// <summary>True when the slope t-test is defined (see <see cref="IsSlopeTestDefined" />). For stacked slope tests.</summary>
-    internal bool SlopeTestDefined => IsSlopeTestDefined();
-
-    /// <summary>RSS = sum of squared residuals behind s² = RSS / (n − 2). For stacked slope tests.</summary>
-    internal double ResidualSumOfSquaresValue => ResidualSumOfSquares;
-
-    /// <summary>Sxx = sum((x − mean x)²), Welford-accumulated. For stacked slope tests.</summary>
-    internal double SumOfSquaresXValue => SumOfSquaresX;
-
-    private double ResidualSumOfSquares
+    internal double ResidualSumOfSquares
     {
         get
         {
