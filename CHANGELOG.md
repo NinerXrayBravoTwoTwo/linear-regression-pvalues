@@ -5,6 +5,12 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Added
+- `StackedRegression.Fit`: independent linear fits at distinct Z levels, evaluated on a shared x-grid,
+  with slope and intercept inference and a mean-response band. `ToJson` / `FromJson` use camelCase and
+  write non-finite numbers as null, so a mesh consumer can load the result without re-fitting
+  ([docs/stacked-regression-contract.md](docs/stacked-regression-contract.md)).
+
 ## [1.6.0] - 2026-12-04
 
 Minor version (semantic versioning): adds new public API (`SlopeStandardError`, `Holm`, `BenjaminiYekutieli`,
