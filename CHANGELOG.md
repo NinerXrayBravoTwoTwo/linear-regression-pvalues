@@ -5,6 +5,11 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-07
+
+Minor version (semantic versioning): adds new public API (`StackedRegression` and its result types,
+`PredictionStandardError`) with no breaking changes.
+
 ### Changed
 - Cleanup (no public API or statistics changes): added [docs/API-MAP.md](docs/API-MAP.md), a short map
   of the public entry points, linked from both READMEs. Renamed `LinearRegression/RegressionPValue.cs`
@@ -25,7 +30,7 @@ The NuGet package carries the same notes in its README. The git history has note
   across consecutive Z levels. Each pair yields component deltas and rates (no mixed-unit Euclidean
   length) and a propagated SD of the y-rate from the two levels' prediction standard errors,
   `√(s0(x0)² + s1(x1)²) / Δz`. `RegressionPvalue.PredictionStandardError(x)` exposes that per-observation
-  SE. Schema version stays 1 (unreleased, additive).
+  SE. Schema version 1.
 - Stacked extras, all additive, schema version stays 1: each level's `Points` (id, x, y, ŷ, residual);
   `PredictionLower` / `PredictionUpper` on each shared-grid line point; `SlopeComparisons`, a pooled
   two-sample t-test of equal slopes for each adjacent pair of levels (df = n₁ + n₂ − 4); and
@@ -308,7 +313,8 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.3.0...v1.4.0
