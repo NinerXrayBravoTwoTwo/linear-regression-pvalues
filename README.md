@@ -12,7 +12,7 @@ NuGet package: [`LinearRegression.Pvalues`](https://www.nuget.org/packages/Linea
 
 - **Streaming by design** — `Regression` keeps only running sums, so points can be added, removed
   (`Dec`) and whole regressions merged without storing the data.
-- **Descriptive statistics** — N, sums, min/max, means, standard deviation (n − 1), variance (n).
+- **Descriptive statistics** — N, sums, min/max, means, standard deviation and variance (n − 1; population (N) versions available).
 - **Fit** — slope, y-intercept, Pearson correlation, R².
 - **Inference** (`RegressionPvalue`) — slope p-value (Student t, n − 2 degrees of freedom), confidence
   interval at any level, standard error, intercept inference, a mean-response band around the fitted
@@ -25,7 +25,10 @@ NuGet package: [`LinearRegression.Pvalues`](https://www.nuget.org/packages/Linea
 - **Q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
 - **Stacked regression** (`StackedRegression`) — fit an independent line at each Z level and evaluate
   all of them on a shared x-grid, then serialize to JSON for a mesh consumer. Optional point ids add
-  per-subject displacement vectors and a y-rate SD between consecutive levels. Linear only in this version.
+  per-subject displacement vectors and a y-rate SD between consecutive levels. Each level also lists its
+  input points with fitted values and residuals, each grid point has a prediction band, and the result
+  compares slopes between levels (adjacent-pair t-test and overall homogeneity-of-slopes F test).
+  Linear only in this version.
 - **No exceptions for ordinary bad data** — undefined results come back as `double.NaN`; the few
   exceptions are listed in the API overview.
 - `Regression` and `RegressionPvalue` are marked `[Serializable]`.
@@ -157,6 +160,8 @@ tested, not a pre-filtered subset. With a curve fit, the p-values come from the 
 
 Formulas, conventions (n − 1 variance, n − 2 df, two-sided p) and a worked example: [docs/MATH.md](docs/MATH.md).
 
+Choosing a type or call: [docs/API-MAP.md](docs/API-MAP.md) maps every public entry point and says when to use it.
+
 All statistics are read-only **properties** (no parentheses) since version 1.1.0. Operations that take
 arguments are methods.
 
@@ -264,6 +269,9 @@ Some names are traditional rather than modern (for example `Sx2` for Σx²). Old
 | `LinearRegression/` | the library (NuGet package `LinearRegression.Pvalues`) and its package README |
 | `StatTest/` | xUnit tests |
 | `docs/MATH.md` | formulas and a worked example |
+| `docs/API-MAP.md` | short map of the public entry points and when to use each |
+| `docs/stacked-regression-contract.md` | stacked-regression JSON contract |
+| `docs/SCAFFOLDING.md` | closed historical record of the 2026-11-21 cleanup |
 | `CHANGELOG.md` | release notes |
 | `.github/workflows/ci.yml` | build and test (Release, net8.0 + net10.0) on pull requests and pushes to `main` |
 | `.github/workflows/publish.yml` | publish to nuget.org with Trusted Publishing, then create the GitHub release |
