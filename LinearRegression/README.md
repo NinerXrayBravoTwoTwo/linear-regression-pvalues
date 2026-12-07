@@ -23,6 +23,9 @@ Source: <https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues>
 - **Numerically stable streaming** — Welford updates (with Dec and Merge support) keep results accurate for data
   far from zero, e.g. x = 1e9 + small, where raw sums of squares cancel.
 - **Q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
+- **Stacked regression** (`StackedRegression`) — fit an independent line at each Z level and evaluate
+  all of them on a shared x-grid, then serialize to JSON for a mesh consumer. Optional point ids add
+  per-subject displacement vectors and a y-rate SD between consecutive levels. Linear only in this version.
 - **No exceptions for ordinary bad data** — undefined results come back as `double.NaN`; the few
   exceptions are listed in the API overview.
 - `Regression` and `RegressionPvalue` are marked `[Serializable]`.
@@ -199,6 +202,7 @@ arguments are methods.
 | `InterceptConfidenceInterval(double confidenceLevel = 0.95)` | method | `(Lower, Upper)` for the intercept; NaN in the same cases or when the level is outside (0, 1) |
 | `MeanResponseInterval(double x, double confidenceLevel = 0.95)` | method | `(Fit, Lower, Upper)` confidence band for the fitted mean at x (Excel-style trend-line band); NaN in the same cases as the slope test, or when x is non-finite, or when the level is outside (0, 1); collapses to Fit when the residual is zero |
 | `PredictionInterval(double x, double confidenceLevel = 0.95)` | method | `(Fit, Lower, Upper)` interval for a single new observation at x (wider than `MeanResponseInterval`); same NaN and collapse rules |
+| `PredictionStandardError(double x)` | method | SE of a new observation at x, s·√(1 + 1/n + (x − x̄)²/Sxx), the quantity under the prediction interval; NaN in the same cases; 0 for a perfect fit |
 | `RegressionPvalue(CurveFit)`, `RegressionPvalue(CurveTransform)` | constructors | empty curve-fit instance; `Add` updates only the sums, so the tests stay NaN (as for `RegressionPvalue()`) |
 | `RegressionPvalue(List<(double x, double y)>, CurveFit)`, `RegressionPvalue(List<(double x, double y)>, CurveTransform)`, and the same with `(string id, double x, double y)` | constructors | raw points in, **transformed** points stored in `DataPoints`, so p-values, SEs and intervals all describe the linearized fit. A point outside the domain (ln of a value ≤ 0) becomes NaN, so the tests are NaN |
 | `CurveMeanResponseInterval(double x, double confidenceLevel = 0.95)`, `CurvePredictionInterval(double x, double confidenceLevel = 0.95)` | methods | `MeanResponseInterval` / `PredictionInterval` computed at f(x) on the linearized fit, then back-transformed to original units; for Exponential and Power the band is for the median of y and is not symmetric. NaN when the linear interval is NaN, x is outside the domain, or a custom y transform has no inverse |
@@ -218,6 +222,20 @@ arguments are methods.
 | `BenjaminiHochberg(IReadOnlyList<double> pValues)` | static method | BH FDR q-values for a whole family in one O(m log m) pass, same order as the input; NaN in → NaN out, excluded from m. Use this for large batches |
 | `Holm(IReadOnlyList<double> pValues)` | static method | Holm FWER-adjusted p-values (not q-values) for a whole family, same order as the input; dominates Bonferroni; valid under arbitrary dependence; NaN in → NaN out, excluded from m |
 | `BenjaminiYekutieli(IReadOnlyList<double> pValues)` | static method | BY FDR q-values (BH with the extra factor c(m) = Σ 1/k) under arbitrary dependence; at m ≈ 300,000, c(m) ≈ 13.2; NaN in → NaN out, excluded from m |
+
+### `StackedRegression`
+
+Fits one linear regression per Z level and evaluates every line on a shared x-grid so a consumer can
+mesh by grid index without re-fitting. Contract: [docs/stacked-regression-contract.md](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/docs/stacked-regression-contract.md).
+Linear only (no curve fits) in schema version 1. Non-finite numbers become JSON `null`.
+
+| Member | Kind | Notes |
+|---|---|---|
+| `Fit(levels, confidenceLevel = 0.95, gridCount = 50)` | static method | one `RegressionPvalue` per level; shared grid over the union of x-ranges; levels sorted by Z. `ArgumentException` for empty input, duplicate or non-finite Z, or `gridCount < 2`; ordinary bad data is NaN, not an exception |
+| `Fit(levels, xGrid, confidenceLevel = 0.95)` | static method | same, with a caller-supplied shared grid (copied) |
+| `StackedLevelInput.WithIds(z, label, identifiedPoints)` | static method | level with `(id, x, y)` points so a subject can be paired across consecutive Z; duplicate non-empty ids in a level throw |
+| `StackedRegressionResult.Displacements` / `UnpairedCounts` | properties | per-point component deltas and y-rate SD between consecutive identified levels; empty when levels were constructed without ids |
+| `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
 - **Version 1.6.0:  December 4, 2026** (new API, no breaking changes):

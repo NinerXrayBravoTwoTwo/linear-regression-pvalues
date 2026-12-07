@@ -128,8 +128,30 @@ $$
 
 Members: `MeanResponseInterval(x, level)` and `PredictionInterval(x, level)`, each returning `(Fit, Lower, Upper)`.
 They match statsmodels `OLS.get_prediction(x).summary_frame` (`mean_ci_*` and `obs_ci_*`).
+`PredictionStandardError(x)` is the standard error in the prediction formula,
+$s\sqrt{1 + 1/n + (x-\bar x)^2/S_{xx}}$; it does not depend on a confidence level.
 
 In the tiny5 example, at $\bar x = 3$ the fitted value is $4$. The 95% mean-response interval is $[2.727021, 5.272979]$ and the 95% prediction interval is $[0.881852, 7.118148]$. At $x = 0$ the mean-response interval is the intercept interval, $[−0.785399, 5.185399]$.
+
+## Stacked displacements
+
+When the same point is observed at two consecutive $Z$ levels (paired by id), the change in $y$
+over the interval is $\Delta y = y_1 - y_0$ and the rate is $\Delta y/\Delta z$, with
+$\Delta z = z_1 - z_0 > 0$ because levels are sorted by increasing $Z$. The sign of change is
+the sign of $\Delta y$ (progressing if positive, regressing if negative). x, y and z need not
+share units, so there is no Euclidean magnitude.
+
+With only two observations a point cannot supply its own standard deviation. The reported SD of
+the $y$-rate uses error propagation from the two levels' prediction standard errors, treating the
+residuals as independent:
+
+$$
+\mathrm{SD}(\dot y) = \frac{\sqrt{s_0(x_0)^2 + s_1(x_1)^2}}{\Delta z}, \qquad
+s_k(x) = s_{(k)}\sqrt{1 + \frac{1}{n_k} + \frac{(x-\bar x_k)^2}{S_{xx,k}}}
+$$
+
+$s_k(x)$ is `PredictionStandardError(x)` at level $k$. The JSON contract, pairing rules and
+examples are in [docs/stacked-regression-contract.md](stacked-regression-contract.md).
 
 ## Residuals, leverage and Cook's distance
 

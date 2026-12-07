@@ -58,6 +58,20 @@ public partial class RegressionPvalue
         FittedYInterval(x, confidenceLevel, includeObservationVariance: true);
 
     /// <summary>
+    ///     Standard error of a single new observation at <paramref name="x"/>: the quantity under the
+    ///     prediction interval, s · √(1 + 1/n + (x − x̄)² / Sxx), with s² = RSS / (n − 2).
+    ///     Does not depend on a confidence level.
+    /// </summary>
+    /// <param name="x">The x at which to evaluate the prediction standard error.</param>
+    /// <returns>
+    ///     A value &gt;= 0, or <see cref="double.NaN"/> when invalid: fewer than 3 data points, any
+    ///     NaN or infinite value in the data, no variation in x, or a non-finite x. Zero for a
+    ///     perfect fit (zero residual). Never throws.
+    /// </returns>
+    public double PredictionStandardError(double x) =>
+        FittedYStandardError(x, includeObservationVariance: true);
+
+    /// <summary>
     ///     Shared calculation for <see cref="MeanResponseInterval"/> and <see cref="PredictionInterval"/>.
     ///     Fit is mean(y) + slope · (x − mean(x)), the same value as YIntercept + Slope · x, but
     ///     without cancellation when x is far from zero.
@@ -72,20 +86,29 @@ public partial class RegressionPvalue
         if (!double.IsFinite(fit))
             return (double.NaN, double.NaN, double.NaN);
 
-        var n = DataPoints.Count();
-        var s2 = ResidualSumOfSquares / (n - 2);
-        var dx = x - CenterX;
-        var se = Math.Sqrt(s2 * ((includeObservationVariance ? 1.0 : 0.0) + 1.0 / n + dx * dx / SumOfSquaresX));
+        var se = FittedYStandardError(x, includeObservationVariance);
         if (!double.IsFinite(se))
             return (double.NaN, double.NaN, double.NaN);
 
         if (se == 0)
             return (fit, fit, fit); // zero residual: interval collapses to the fitted value
 
-        double degreesOfFreedom = n - 2;
+        double degreesOfFreedom = DataPoints.Count() - 2;
         var tCritical = new StudentT(0, 1, degreesOfFreedom)
             .InverseCumulativeDistribution(1 - (1 - confidenceLevel) / 2);
         var margin = tCritical * se;
         return (fit, fit - margin, fit + margin);
+    }
+
+    private double FittedYStandardError(double x, bool includeObservationVariance)
+    {
+        if (!IsSlopeTestDefined() || !double.IsFinite(x))
+            return double.NaN;
+
+        var n = DataPoints.Count();
+        var s2 = ResidualSumOfSquares / (n - 2);
+        var dx = x - CenterX;
+        var se = Math.Sqrt(s2 * ((includeObservationVariance ? 1.0 : 0.0) + 1.0 / n + dx * dx / SumOfSquaresX));
+        return double.IsFinite(se) ? se : double.NaN;
     }
 }
