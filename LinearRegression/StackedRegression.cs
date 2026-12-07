@@ -14,7 +14,7 @@ public readonly record struct StackedLevelInput
     ///     A level without point ids. The result will not include displacements involving this level.
     /// </summary>
     /// <param name="z">The level on the stacking axis. Must be finite and distinct from every other
-    ///     level in the same call to <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int)" />.</param>
+    ///     level in the same call to <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?)" />.</param>
     /// <param name="label">An optional name for the level. May be null.</param>
     /// <param name="points">The (x, y) pairs for this level. Must not be null; an empty sequence or
     ///     degenerate data yields NaN fit fields rather than an exception.</param>
@@ -67,7 +67,7 @@ public readonly record struct StackedLevelInput
 ///     can connect the same grid index across adjacent levels without re-fitting. See
 ///     docs/stacked-regression-contract.md.
 /// </summary>
-public static class StackedRegression
+public static partial class StackedRegression
 {
     /// <summary>Default number of evenly spaced points on the shared x-grid (union of the levels' x-ranges).</summary>
     public const int DefaultGridCount = 50;
@@ -84,6 +84,8 @@ public static class StackedRegression
     ///     interval fields NaN and does not throw.</param>
     /// <param name="gridCount">Number of shared grid points, at least 2 (default
     ///     <see cref="DefaultGridCount" />).</param>
+    /// <param name="axes">Optional labels and units for x, y and z. Metadata only; does not change the fit.
+    ///     Null (default) leaves every axis field null.</param>
     /// <returns>An immutable result with levels sorted by increasing Z.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="levels" /> is null, or a level's
     ///     <see cref="StackedLevelInput.Points" /> is null.</exception>
@@ -92,7 +94,8 @@ public static class StackedRegression
     public static StackedRegressionResult Fit(
         IEnumerable<StackedLevelInput> levels,
         double confidenceLevel = 0.95,
-        int gridCount = DefaultGridCount)
+        int gridCount = DefaultGridCount,
+        StackedAxes? axes = null)
     {
         ArgumentNullException.ThrowIfNull(levels);
         if (gridCount < 2)
@@ -101,7 +104,7 @@ public static class StackedRegression
         var fitted = FitLevels(levels, confidenceLevel);
         var (xMin, xMax) = UnionXRange(fitted);
         var grid = BuildGrid(xMin, xMax, gridCount);
-        return BuildResult(fitted, grid, confidenceLevel);
+        return BuildResult(fitted, grid, confidenceLevel, axes);
     }
 
     /// <summary>
@@ -112,7 +115,9 @@ public static class StackedRegression
     /// <param name="xGrid">The shared x values, in the order the consumer will mesh them. Must
     ///     contain at least one point.</param>
     /// <param name="confidenceLevel">Confidence level for the intervals (default 0.95). See
-    ///     <see cref="Fit(IEnumerable{StackedLevelInput}, double, int)" />.</param>
+    ///     <see cref="Fit(IEnumerable{StackedLevelInput}, double, int, StackedAxes?)" />.</param>
+    /// <param name="axes">Optional labels and units for x, y and z. Metadata only; does not change the fit.
+    ///     Null (default) leaves every axis field null.</param>
     /// <returns>An immutable result with levels sorted by increasing Z.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="levels" /> or
     ///     <paramref name="xGrid" /> is null, or a level's points are null.</exception>
@@ -121,7 +126,8 @@ public static class StackedRegression
     public static StackedRegressionResult Fit(
         IEnumerable<StackedLevelInput> levels,
         IReadOnlyList<double> xGrid,
-        double confidenceLevel = 0.95)
+        double confidenceLevel = 0.95,
+        StackedAxes? axes = null)
     {
         ArgumentNullException.ThrowIfNull(levels);
         ArgumentNullException.ThrowIfNull(xGrid);
@@ -129,7 +135,7 @@ public static class StackedRegression
             throw new ArgumentException("xGrid must contain at least one point.", nameof(xGrid));
 
         var fitted = FitLevels(levels, confidenceLevel);
-        return BuildResult(fitted, [.. xGrid], confidenceLevel);
+        return BuildResult(fitted, [.. xGrid], confidenceLevel, axes);
     }
 
     private static List<FittedLevel> FitLevels(IEnumerable<StackedLevelInput> levels, double confidenceLevel)
@@ -209,14 +215,21 @@ public static class StackedRegression
     }
 
     private static StackedRegressionResult BuildResult(
-        List<FittedLevel> fitted, double[] grid, double confidenceLevel)
+        List<FittedLevel> fitted, double[] grid, double confidenceLevel, StackedAxes? axes)
     {
         var levels = new StackedLevelFit[fitted.Count];
         for (var i = 0; i < fitted.Count; i++)
             levels[i] = fitted[i].ToFit(grid);
         var (displacements, unpaired) = BuildDisplacements(fitted);
+        var comparisons = BuildSlopeComparisons(fitted);
+        var homogeneity = BuildSlopeHomogeneity(fitted);
         return new StackedRegressionResult(
-            StackedRegressionResult.CurrentSchemaVersion, confidenceLevel, grid, levels, displacements, unpaired);
+            StackedRegressionResult.CurrentSchemaVersion, confidenceLevel, grid, levels, displacements, unpaired,
+            comparisons)
+        {
+            SlopeHomogeneity = homogeneity,
+            Axes = axes ?? new StackedAxes()
+        };
     }
 
     private static (StackedDisplacement[] Displacements, StackedUnpairedCount[] Unpaired) BuildDisplacements(
@@ -326,9 +339,14 @@ public static class StackedRegression
                     ? r.YIntercept + r.Slope * x
                     : double.NaN;
                 var (_, meanLo, meanHi) = r.MeanResponseInterval(x, ConfidenceLevel);
+                var (_, predLo, predHi) = r.PredictionInterval(x, ConfidenceLevel);
                 var inRange = double.IsFinite(x) && double.IsFinite(XMin) && double.IsFinite(XMax)
                               && x >= XMin && x <= XMax;
-                line[i] = new StackedLinePoint(x, yHat, meanLo, meanHi, inRange);
+                line[i] = new StackedLinePoint(x, yHat, meanLo, meanHi, inRange)
+                {
+                    PredictionLower = predLo,
+                    PredictionUpper = predHi
+                };
             }
 
             return new StackedLevelFit(
@@ -346,7 +364,26 @@ public static class StackedRegression
                 new StackedInterval(interceptLo, interceptHi),
                 XMin,
                 XMax,
-                line);
+                line)
+            {
+                Points = BuildObservedPoints()
+            };
+        }
+
+        private StackedObservedPoint[] BuildObservedPoints()
+        {
+            var residuals = Regression.Residuals();
+            var ids = IdentifiedPoints;
+            var points = new StackedObservedPoint[residuals.Count];
+            for (var i = 0; i < residuals.Count; i++)
+            {
+                string? id = null;
+                if (ids is not null && i < ids.Count && !string.IsNullOrEmpty(ids[i].Id))
+                    id = ids[i].Id;
+                var rp = residuals[i];
+                points[i] = new StackedObservedPoint(id, rp.X, rp.Y, rp.Fit, rp.Residual);
+            }
+            return points;
         }
     }
 }

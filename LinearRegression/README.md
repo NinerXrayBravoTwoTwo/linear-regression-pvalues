@@ -235,6 +235,11 @@ Linear only (no curve fits) in schema version 1. Non-finite numbers become JSON 
 | `Fit(levels, xGrid, confidenceLevel = 0.95)` | static method | same, with a caller-supplied shared grid (copied) |
 | `StackedLevelInput.WithIds(z, label, identifiedPoints)` | static method | level with `(id, x, y)` points so a subject can be paired across consecutive Z; duplicate non-empty ids in a level throw |
 | `StackedRegressionResult.Displacements` / `UnpairedCounts` | properties | per-point component deltas and y-rate SD between consecutive identified levels; empty when levels were constructed without ids |
+| `StackedLevelFit.Points` | property | this level's input points in input order: `Id` (null when not given), `X`, `Y`, `YHat`, `Residual`; ŷ and residual NaN when the fit is invalid |
+| `StackedLinePoint.PredictionLower` / `PredictionUpper` | properties | prediction interval for a new observation at that grid x, next to the mean-response band |
+| `StackedRegressionResult.SlopeComparisons` | property | pooled two-sample t-test of equal slopes for each adjacent pair of levels: difference (later − earlier), SE, t, df = n₁ + n₂ − 4, p |
+| `StackedRegressionResult.SlopeHomogeneity` | property | ANCOVA parallel-slopes F test across all valid levels: F, df1, df2, p; NaN with fewer than 2 valid levels |
+| `StackedAxes` and `axes` on both `Fit` overloads | record, optional parameter | optional label and unit for x, y and z; metadata only, no bounds |
 | `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
