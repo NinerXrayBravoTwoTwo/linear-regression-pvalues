@@ -217,8 +217,10 @@ public class StackedRegressionTests
         using (var doc = JsonDocument.Parse(json))
         {
             var root = doc.RootElement;
-            Assert.Equal(["schemaVersion", "confidenceLevel", "xGrid", "levels"],
+            Assert.Equal(["schemaVersion", "confidenceLevel", "xGrid", "levels", "displacements", "unpairedCounts"],
                 root.EnumerateObject().Select(p => p.Name).ToArray());
+            Assert.Equal(0, root.GetProperty("displacements").GetArrayLength());
+            Assert.Equal(0, root.GetProperty("unpairedCounts").GetArrayLength());
             Assert.Equal(1, root.GetProperty("schemaVersion").GetInt32());
             Assert.Equal(0.95, root.GetProperty("confidenceLevel").GetDouble());
             Assert.Equal(5, root.GetProperty("xGrid").GetArrayLength());
@@ -239,6 +241,8 @@ public class StackedRegressionTests
         Assert.Equal(result.ConfidenceLevel, copy.ConfidenceLevel);
         Assert.Equal(result.XGrid, copy.XGrid);
         Assert.Equal(result.Levels.Count, copy.Levels.Count);
+        Assert.Empty(copy.Displacements);
+        Assert.Empty(copy.UnpairedCounts);
         for (var i = 0; i < result.Levels.Count; i++)
         {
             var a = result.Levels[i];

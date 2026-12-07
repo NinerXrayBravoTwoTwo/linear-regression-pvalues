@@ -10,6 +10,11 @@ The NuGet package carries the same notes in its README. The git history has note
   with slope and intercept inference and a mean-response band. `ToJson` / `FromJson` use camelCase and
   write non-finite numbers as null, so a mesh consumer can load the result without re-fitting
   ([docs/stacked-regression-contract.md](docs/stacked-regression-contract.md)).
+- `StackedLevelInput.WithIds` and `StackedDisplacement`: optional point ids pair the same subject
+  across consecutive Z levels. Each pair yields component deltas and rates (no mixed-unit Euclidean
+  length) and a propagated SD of the y-rate from the two levels' prediction standard errors,
+  `√(s0(x0)² + s1(x1)²) / Δz`. `RegressionPvalue.PredictionStandardError(x)` exposes that per-observation
+  SE. Schema version stays 1 (unreleased, additive).
 
 ## [1.6.0] - 2026-12-04
 

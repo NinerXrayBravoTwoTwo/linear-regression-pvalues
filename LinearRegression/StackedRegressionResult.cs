@@ -71,6 +71,62 @@ public readonly record struct StackedLevelFit(
     [property: JsonPropertyOrder(14)] IReadOnlyList<StackedLinePoint> Line);
 
 /// <summary>
+///     The displacement of one identified point between two consecutive Z levels.
+///     Components and rates are kept separate; there is no Euclidean magnitude, because x, y and z
+///     need not share units. The sign of change is <see cref="DeltaY" /> (and <see cref="Direction" />);
+///     <see cref="DeltaZ" /> is always positive because levels are sorted by increasing Z.
+/// </summary>
+/// <param name="Id">The point id used to pair the two observations.</param>
+/// <param name="FromZ">Z of the earlier level.</param>
+/// <param name="ToZ">Z of the later level.</param>
+/// <param name="X0">Observed x at <paramref name="FromZ" />.</param>
+/// <param name="Y0">Observed y at <paramref name="FromZ" />.</param>
+/// <param name="X1">Observed x at <paramref name="ToZ" />.</param>
+/// <param name="Y1">Observed y at <paramref name="ToZ" />.</param>
+/// <param name="DeltaX"><paramref name="X1" /> − <paramref name="X0" />.</param>
+/// <param name="DeltaY"><paramref name="Y1" /> − <paramref name="Y0" />. Positive is progressing, negative is regressing.</param>
+/// <param name="DeltaZ"><paramref name="ToZ" /> − <paramref name="FromZ" />, always positive for a valid fit.</param>
+/// <param name="RateX"><paramref name="DeltaX" /> / <paramref name="DeltaZ" />.</param>
+/// <param name="RateY"><paramref name="DeltaY" /> / <paramref name="DeltaZ" />.</param>
+/// <param name="RateYStandardDeviation">
+///     Propagated standard error of <paramref name="RateY" />:
+///     √(s₀(x₀)² + s₁(x₁)²) / Δz, where s_k(x) is
+///     <see cref="RegressionPvalue.PredictionStandardError" /> at that level and x.
+///     NaN when either level is degenerate or a coordinate is not finite.
+/// </param>
+/// <param name="Direction">+1 if <paramref name="DeltaY" /> &gt; 0 (progressing), −1 if
+///     <paramref name="DeltaY" /> &lt; 0 (regressing), 0 if <paramref name="DeltaY" /> is zero or not finite.</param>
+public readonly record struct StackedDisplacement(
+    [property: JsonPropertyOrder(0)] string Id,
+    [property: JsonPropertyOrder(1)] double FromZ,
+    [property: JsonPropertyOrder(2)] double ToZ,
+    [property: JsonPropertyOrder(3)] double X0,
+    [property: JsonPropertyOrder(4)] double Y0,
+    [property: JsonPropertyOrder(5)] double X1,
+    [property: JsonPropertyOrder(6)] double Y1,
+    [property: JsonPropertyOrder(7)] double DeltaX,
+    [property: JsonPropertyOrder(8)] double DeltaY,
+    [property: JsonPropertyOrder(9)] double DeltaZ,
+    [property: JsonPropertyOrder(10)] double RateX,
+    [property: JsonPropertyOrder(11)] double RateY,
+    [property: JsonPropertyOrder(12)] double RateYStandardDeviation,
+    [property: JsonPropertyOrder(13)] int Direction);
+
+/// <summary>
+///     How many identified points at one end of an interval had no match at the other end
+///     (including points with a null or empty id).
+/// </summary>
+/// <param name="FromZ">Z of the earlier level.</param>
+/// <param name="ToZ">Z of the later level.</param>
+/// <param name="UnpairedFrom">Count of points on the earlier level that were not paired.</param>
+/// <param name="UnpairedTo">Count of points on the later level that were not paired.</param>
+public readonly record struct StackedUnpairedCount(
+    [property: JsonPropertyOrder(0)] double FromZ,
+    [property: JsonPropertyOrder(1)] double ToZ,
+    [property: JsonPropertyOrder(2)] int UnpairedFrom,
+    [property: JsonPropertyOrder(3)] int UnpairedTo);
+
+/// <summary>
 ///     The serializable result of <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int)" />:
 ///     a schema version, the confidence level used, a shared x-grid, and one fitted level per input
 ///     dataset, sorted by Z. Use <see cref="ToJson" /> to hand the result to a consumer such as
@@ -90,12 +146,16 @@ public sealed class StackedRegressionResult
         int schemaVersion,
         double confidenceLevel,
         IReadOnlyList<double> xGrid,
-        IReadOnlyList<StackedLevelFit> levels)
+        IReadOnlyList<StackedLevelFit> levels,
+        IReadOnlyList<StackedDisplacement>? displacements = null,
+        IReadOnlyList<StackedUnpairedCount>? unpairedCounts = null)
     {
         SchemaVersion = schemaVersion;
         ConfidenceLevel = confidenceLevel;
         XGrid = xGrid ?? Array.Empty<double>();
         Levels = levels ?? Array.Empty<StackedLevelFit>();
+        Displacements = displacements ?? Array.Empty<StackedDisplacement>();
+        UnpairedCounts = unpairedCounts ?? Array.Empty<StackedUnpairedCount>();
     }
 
     /// <summary>Schema version of this result. The current library writes <see cref="CurrentSchemaVersion" />.</summary>
@@ -117,6 +177,20 @@ public sealed class StackedRegressionResult
     /// <summary>Fitted levels, sorted by increasing <see cref="StackedLevelFit.Z" />.</summary>
     [JsonPropertyOrder(3)]
     public IReadOnlyList<StackedLevelFit> Levels { get; }
+
+    /// <summary>
+    ///     Per-point displacements between consecutive identified levels, sorted by FromZ, then ToZ,
+    ///     then Id. Empty when no two consecutive levels were constructed with point ids.
+    /// </summary>
+    [JsonPropertyOrder(4)]
+    public IReadOnlyList<StackedDisplacement> Displacements { get; }
+
+    /// <summary>
+    ///     Unpaired-id counts for each interval that was eligible for pairing (both levels had ids).
+    ///     Empty when no such interval exists.
+    /// </summary>
+    [JsonPropertyOrder(5)]
+    public IReadOnlyList<StackedUnpairedCount> UnpairedCounts { get; }
 
     /// <summary>
     ///     Serialize this result to JSON: camelCase names, stable property order, indented.

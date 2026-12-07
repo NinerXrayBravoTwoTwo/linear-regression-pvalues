@@ -4,16 +4,62 @@ namespace LinearRegression;
 ///     One dataset in a stacked regression: a Z level, an optional label, and the (x, y) points
 ///     to fit. The fit itself is ordinary bivariate linear regression
 ///     (<see cref="RegressionPvalue" />). Curve fits are not applied in schema version 1.
+///     To pair the same subject across levels (displacement vectors), use the constructor that
+///     takes <c>(id, x, y)</c> points. The (x, y)-only constructor leaves
+///     <see cref="IdentifiedPoints" /> null, and the result has no displacements.
 /// </summary>
-/// <param name="Z">The level on the stacking axis (time, titration, and so on). Must be finite and
-///     distinct from every other level in the same call to <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int)" />.</param>
-/// <param name="Label">An optional name for the level, such as a date or condition. May be null.</param>
-/// <param name="Points">The (x, y) pairs for this level. Must not be null; an empty sequence or
-///     degenerate data yields NaN fit fields rather than an exception.</param>
-public readonly record struct StackedLevelInput(
-    double Z,
-    string? Label,
-    IEnumerable<(double x, double y)> Points);
+public readonly record struct StackedLevelInput
+{
+    /// <summary>
+    ///     A level without point ids. The result will not include displacements involving this level.
+    /// </summary>
+    /// <param name="z">The level on the stacking axis. Must be finite and distinct from every other
+    ///     level in the same call to <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int)" />.</param>
+    /// <param name="label">An optional name for the level. May be null.</param>
+    /// <param name="points">The (x, y) pairs for this level. Must not be null; an empty sequence or
+    ///     degenerate data yields NaN fit fields rather than an exception.</param>
+    public StackedLevelInput(double z, string? label, IEnumerable<(double x, double y)> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        Z = z;
+        Label = label;
+        Points = points;
+        IdentifiedPoints = null;
+    }
+
+    /// <summary>
+    ///     A level with a point id on each observation, so the same subject can be paired across
+    ///     consecutive Z levels. A non-empty id must be unique within the level
+    ///     (<see cref="ArgumentException" /> at fit time). Empty or null ids are included in the
+    ///     fit but are not paired. This is a factory rather than a constructor overload so that
+    ///     <c>new StackedLevelInput(z, label, points)</c> stays unambiguous when <c>points</c> is null.
+    /// </summary>
+    public static StackedLevelInput WithIds(
+        double z, string? label, IEnumerable<(string id, double x, double y)> identifiedPoints)
+    {
+        ArgumentNullException.ThrowIfNull(identifiedPoints);
+        var list = identifiedPoints.Select(p => (Id: p.id ?? "", p.x, p.y)).ToList();
+        return new StackedLevelInput(z, label, list.Select(p => (p.x, p.y)).ToList())
+        {
+            IdentifiedPoints = list
+        };
+    }
+
+    /// <summary>The level on the stacking axis (time, titration, and so on).</summary>
+    public double Z { get; init; }
+
+    /// <summary>An optional name for the level, such as a date or condition. May be null.</summary>
+    public string? Label { get; init; }
+
+    /// <summary>The (x, y) pairs used to fit this level's line.</summary>
+    public IEnumerable<(double x, double y)> Points { get; init; }
+
+    /// <summary>
+    ///     The identified observations, or null when this level was constructed without ids.
+    ///     Pairing runs only between consecutive levels that both have this list.
+    /// </summary>
+    public IReadOnlyList<(string Id, double X, double Y)>? IdentifiedPoints { get; init; }
+}
 
 /// <summary>
 ///     Fits an independent bivariate linear regression at each of several Z levels and evaluates
@@ -99,8 +145,24 @@ public static class StackedRegression
                 throw new ArgumentException($"Level Z values must be distinct (duplicate Z = {level.Z}).", nameof(levels));
             ArgumentNullException.ThrowIfNull(level.Points, nameof(levels));
 
+            IReadOnlyList<(string Id, double X, double Y)>? identified = null;
+            if (level.IdentifiedPoints is not null)
+            {
+                identified = level.IdentifiedPoints;
+                var seenIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var (id, _, _) in identified)
+                {
+                    if (string.IsNullOrEmpty(id))
+                        continue;
+                    if (!seenIds.Add(id))
+                        throw new ArgumentException(
+                            $"Point ids must be unique within a level (duplicate id '{id}' at Z = {level.Z}).",
+                            nameof(levels));
+                }
+            }
+
             var regression = new RegressionPvalue(level.Points.ToList());
-            fitted.Add(new FittedLevel(level.Z, level.Label, regression, confidenceLevel));
+            fitted.Add(new FittedLevel(level.Z, level.Label, regression, confidenceLevel, identified));
             index++;
         }
 
@@ -152,17 +214,81 @@ public static class StackedRegression
         var levels = new StackedLevelFit[fitted.Count];
         for (var i = 0; i < fitted.Count; i++)
             levels[i] = fitted[i].ToFit(grid);
-        return new StackedRegressionResult(StackedRegressionResult.CurrentSchemaVersion, confidenceLevel, grid, levels);
+        var (displacements, unpaired) = BuildDisplacements(fitted);
+        return new StackedRegressionResult(
+            StackedRegressionResult.CurrentSchemaVersion, confidenceLevel, grid, levels, displacements, unpaired);
+    }
+
+    private static (StackedDisplacement[] Displacements, StackedUnpairedCount[] Unpaired) BuildDisplacements(
+        List<FittedLevel> fitted)
+    {
+        var displacements = new List<StackedDisplacement>();
+        var unpaired = new List<StackedUnpairedCount>();
+
+        for (var i = 0; i < fitted.Count - 1; i++)
+        {
+            var from = fitted[i];
+            var to = fitted[i + 1];
+            if (from.IdentifiedPoints is null || to.IdentifiedPoints is null)
+                continue;
+
+            var fromMap = MapById(from.IdentifiedPoints);
+            var toMap = MapById(to.IdentifiedPoints);
+            var deltaZ = to.Z - from.Z;
+
+            var unpairedFrom = from.IdentifiedPoints.Count(p => string.IsNullOrEmpty(p.Id) || !toMap.ContainsKey(p.Id));
+            var unpairedTo = to.IdentifiedPoints.Count(p => string.IsNullOrEmpty(p.Id) || !fromMap.ContainsKey(p.Id));
+            unpaired.Add(new StackedUnpairedCount(from.Z, to.Z, unpairedFrom, unpairedTo));
+
+            foreach (var id in fromMap.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            {
+                if (!toMap.TryGetValue(id, out var p1))
+                    continue;
+                var p0 = fromMap[id];
+                var dx = p1.X - p0.X;
+                var dy = p1.Y - p0.Y;
+                var rateX = dx / deltaZ;
+                var rateY = dy / deltaZ;
+                var s0 = from.Regression.PredictionStandardError(p0.X);
+                var s1 = to.Regression.PredictionStandardError(p1.X);
+                var sd = double.IsFinite(s0) && double.IsFinite(s1) && deltaZ != 0
+                    ? Math.Sqrt(s0 * s0 + s1 * s1) / deltaZ
+                    : double.NaN;
+                if (!double.IsFinite(sd))
+                    sd = double.NaN;
+                var direction = !double.IsFinite(dy) || dy == 0.0 ? 0 : dy > 0.0 ? 1 : -1;
+                displacements.Add(new StackedDisplacement(
+                    id, from.Z, to.Z, p0.X, p0.Y, p1.X, p1.Y,
+                    dx, dy, deltaZ, rateX, rateY, sd, direction));
+            }
+        }
+
+        return (displacements.ToArray(), unpaired.ToArray());
+    }
+
+    private static Dictionary<string, (double X, double Y)> MapById(
+        IReadOnlyList<(string Id, double X, double Y)> points)
+    {
+        var map = new Dictionary<string, (double X, double Y)>(StringComparer.Ordinal);
+        foreach (var (id, x, y) in points)
+        {
+            if (!string.IsNullOrEmpty(id))
+                map[id] = (x, y);
+        }
+        return map;
     }
 
     private readonly struct FittedLevel
     {
-        public FittedLevel(double z, string? label, RegressionPvalue regression, double confidenceLevel)
+        public FittedLevel(
+            double z, string? label, RegressionPvalue regression, double confidenceLevel,
+            IReadOnlyList<(string Id, double X, double Y)>? identifiedPoints)
         {
             Z = z;
             Label = label;
             Regression = regression;
             ConfidenceLevel = confidenceLevel;
+            IdentifiedPoints = identifiedPoints;
             var n = regression.N;
             var minX = regression.MinX;
             var maxX = regression.MaxX;
@@ -181,6 +307,7 @@ public static class StackedRegression
 
         public double Z { get; }
         public string? Label { get; }
+        public IReadOnlyList<(string Id, double X, double Y)>? IdentifiedPoints { get; }
         public RegressionPvalue Regression { get; }
         public double ConfidenceLevel { get; }
         public double XMin { get; }
