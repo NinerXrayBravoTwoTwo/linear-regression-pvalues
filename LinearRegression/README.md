@@ -12,7 +12,7 @@ Source: <https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues>
 
 - **Streaming by design** — `Regression` keeps only running sums, so points can be added, removed
   (`Dec`) and whole regressions merged without storing the data.
-- **Descriptive statistics** — N, sums, min/max, means, standard deviation (n − 1), variance (n).
+- **Descriptive statistics** — N, sums, min/max, means, standard deviation and variance (n − 1; population (N) versions available).
 - **Fit** — slope, y-intercept, Pearson correlation, R².
 - **Inference** (`RegressionPvalue`) — slope p-value (Student t, n − 2 degrees of freedom), confidence
   interval at any level, standard error, intercept inference, a mean-response band around the fitted
@@ -25,7 +25,10 @@ Source: <https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues>
 - **Q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
 - **Stacked regression** (`StackedRegression`) — fit an independent line at each Z level and evaluate
   all of them on a shared x-grid, then serialize to JSON for a mesh consumer. Optional point ids add
-  per-subject displacement vectors and a y-rate SD between consecutive levels. Linear only in this version.
+  per-subject displacement vectors and a y-rate SD between consecutive levels. Each level also lists its
+  input points with fitted values and residuals, each grid point has a prediction band, and the result
+  compares slopes between levels (adjacent-pair t-test and overall homogeneity-of-slopes F test).
+  Linear only in this version.
 - **No exceptions for ordinary bad data** — undefined results come back as `double.NaN`; the few
   exceptions are listed in the API overview.
 - `Regression` and `RegressionPvalue` are marked `[Serializable]`.
@@ -156,6 +159,8 @@ tested, not a pre-filtered subset. With a curve fit, the p-values come from the 
 ## API overview
 
 Formulas and a worked example: [docs/MATH.md](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/docs/MATH.md).
+
+Choosing a type or call: [docs/API-MAP.md](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/docs/API-MAP.md) maps every public entry point and says when to use it.
 
 All statistics are read-only **properties** (no parentheses) since version 1.1.0. Operations that take
 arguments are methods.

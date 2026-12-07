@@ -4,8 +4,8 @@ namespace LinearRegression;
 ///     One dataset in a stacked regression: a Z level, an optional label, and the (x, y) points
 ///     to fit. The fit itself is ordinary bivariate linear regression
 ///     (<see cref="RegressionPvalue" />). Curve fits are not applied in schema version 1.
-///     To pair the same subject across levels (displacement vectors), use the constructor that
-///     takes <c>(id, x, y)</c> points. The (x, y)-only constructor leaves
+///     To pair the same subject across levels (displacement vectors), use
+///     <see cref="WithIds" />, which takes <c>(id, x, y)</c> points. The (x, y)-only constructor leaves
 ///     <see cref="IdentifiedPoints" /> null, and the result has no displacements.
 /// </summary>
 public readonly record struct StackedLevelInput
