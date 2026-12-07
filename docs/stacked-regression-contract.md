@@ -60,7 +60,7 @@ var copy = StackedRegressionResult.FromJson(json);
 `schemaVersion`, `confidenceLevel`, `xGrid`, `levels`, `displacements`, `unpairedCounts`,
 `slopeComparisons`, `slopeHomogeneity`, `axes`.
 
-`schemaVersion` stays `1`. This work is still unreleased, and the new fields are additive: older
+`schemaVersion` is `1`, first released in 1.7.0. Fields were added during development without a bump: older
 fields are unchanged and keep their order. `FromJson` treats missing `displacements`,
 `unpairedCounts`, `slopeComparisons` and each level's `points` as empty, a missing
 `slopeHomogeneity` as all-NaN, and a missing `axes` as all-null. One caveat: a missing

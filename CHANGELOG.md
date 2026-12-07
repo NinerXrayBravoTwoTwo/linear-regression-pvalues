@@ -30,7 +30,7 @@ Minor version (semantic versioning): adds new public API (`StackedRegression` an
   across consecutive Z levels. Each pair yields component deltas and rates (no mixed-unit Euclidean
   length) and a propagated SD of the y-rate from the two levels' prediction standard errors,
   `√(s0(x0)² + s1(x1)²) / Δz`. `RegressionPvalue.PredictionStandardError(x)` exposes that per-observation
-  SE. Schema version stays 1 (unreleased, additive).
+  SE. Schema version 1.
 - Stacked extras, all additive, schema version stays 1: each level's `Points` (id, x, y, ŷ, residual);
   `PredictionLower` / `PredictionUpper` on each shared-grid line point; `SlopeComparisons`, a pooled
   two-sample t-test of equal slopes for each adjacent pair of levels (df = n₁ + n₂ − 4); and
