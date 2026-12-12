@@ -299,7 +299,7 @@ through both, so `rootMeanSquareError` is 0 while the other two are `null`.
 matches statsmodels `rsquared_adj`.
 
 In the JSON each level lists them after `points`, in the order `residualStandardError`,
-`rootMeanSquareError`, `adjustedRSquared`. They were added after 1.7.0 without a schema bump:
+`rootMeanSquareError`, `adjustedRSquared`. They were added in 1.8.0 without a schema bump:
 `schemaVersion` stays 1 and every earlier field is unchanged.
 
 ## Prediction band

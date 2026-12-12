@@ -18,7 +18,7 @@
 	<PropertyGroup>
 		<!-- NuGet metadata -->
 		<PackageId>LinearRegression.Pvalues</PackageId>
-		<Version>1.7.0</Version>
+		<Version>1.8.0</Version>
 		<Authors>Jillian England</Authors>
 		<Company>Hyperfaceted</Company>
 		<Copyright>Copyright © Jillian England 2001–2026</Copyright>
@@ -31,7 +31,7 @@
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<!-- Matches LICENSE (GNU AGPL v3); "or later" per Jill, 2026-11-20. Was LGPL-3.0-or-later. -->
 		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
-		<PackageReleaseNotes>1.7.0: new API, no breaking changes. StackedRegression: independent linear fits at several Z levels on a shared x-grid, serialized to JSON for a mesh consumer. Paired displacements with a y-rate SD; raw points and residuals per level; a prediction band on each grid point; slope comparisons (pooled adjacent-pair t-test and overall homogeneity-of-slopes F test); optional axis labels and units. PredictionStandardError(x). docs/API-MAP.md maps the public API. Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
+		<PackageReleaseNotes>1.8.0: new API, no breaking changes. ResidualStandardError = sqrt(RSS/(n-2)), RootMeanSquareError = sqrt(RSS/n) and AdjustedRSquared = 1-(1-R^2)(n-1)/(n-2) on RegressionPvalue, and the same three per stacked level (JSON residualStandardError, rootMeanSquareError, adjustedRSquared; schemaVersion stays 1). Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
 		<IncludeSymbols>true</IncludeSymbols>
 		<!-- Modern symbol package format -->
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
