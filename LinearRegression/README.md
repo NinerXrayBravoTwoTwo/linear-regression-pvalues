@@ -252,6 +252,8 @@ Linear only (no curve fits) in schema version 1. Non-finite numbers become JSON 
 | `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
+- **Version 1.8.0:  December 12, 2026** (new API, no breaking changes):
+- New fit statistics on `RegressionPvalue`: `ResidualStandardError` = √(RSS / (n − 2)), `RootMeanSquareError` = √(RSS / n) and `AdjustedRSquared` = 1 − (1 − R²)(n − 1)/(n − 2). Each stacked level reports the same three values (`StackedLevelFit`), written by `ToJson` as `residualStandardError`, `rootMeanSquareError` and `adjustedRSquared`. Additive; `schemaVersion` stays 1.
 - **Version 1.7.0:  December 7, 2026** (new API, no breaking changes):
 - New `StackedRegression`: independent linear fits at several Z levels, evaluated on a shared x-grid and serialized to JSON for a mesh consumer. With point ids, paired displacement vectors and a y-rate SD between consecutive levels. Stacked extras: each level's raw points with fitted values and residuals, a prediction band on each grid point, slope comparisons (pooled adjacent-pair t-test and overall homogeneity-of-slopes F test), and optional axis labels and units. New `PredictionStandardError(x)` on `RegressionPvalue`. New `docs/API-MAP.md` maps the public API; cleanup of internal helpers, file names and docs.
 - **Version 1.6.0:  December 4, 2026** (new API, no breaking changes):

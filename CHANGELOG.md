@@ -5,6 +5,11 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-12
+
+Minor version (semantic versioning): adds new public API (`ResidualStandardError`, `RootMeanSquareError`,
+`AdjustedRSquared`) with no breaking changes.
+
 ### Added
 - `RegressionPvalue.ResidualStandardError` = √(RSS / (n − 2)), `RootMeanSquareError` = √(RSS / n)
   (denominator n) and `AdjustedRSquared` = 1 − (1 − R²)(n − 1)/(n − 2). NaN when undefined.
@@ -321,7 +326,8 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.4.0...v1.5.0
