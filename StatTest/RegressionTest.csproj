@@ -15,6 +15,7 @@
     <!-- Code coverage under Microsoft.Testing.Platform; command in README, "Build and test". -->
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 
