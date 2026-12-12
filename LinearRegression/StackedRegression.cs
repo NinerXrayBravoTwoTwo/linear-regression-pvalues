@@ -366,7 +366,10 @@ public static partial class StackedRegression
                 XMax,
                 line)
             {
-                Points = BuildObservedPoints()
+                Points = BuildObservedPoints(),
+                ResidualStandardError = r.ResidualStandardError,
+                RootMeanSquareError = r.RootMeanSquareError,
+                AdjustedRSquared = r.AdjustedRSquared
             };
         }
 

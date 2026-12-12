@@ -46,6 +46,7 @@ Use `RegressionPvalue` instead if you need p-values, intervals, residuals, or th
 | `MeanResponseInterval(x, level)` | band for the fitted mean at x |
 | `PredictionInterval(x, level)` | interval for one new observation at x (wider) |
 | `PredictionStandardError(x)` | SE under the prediction interval |
+| `ResidualStandardError`, `RootMeanSquareError`, `AdjustedRSquared` | fit quality: √(RSS/(n − 2)), RMSE √(RSS/n), and 1 − (1 − R²)(n − 1)/(n − 2) |
 | `Residuals()` | per-point residual, standardized/studentized residual, leverage, Cook's distance |
 | `CurveMeanResponseInterval`, `CurvePredictionInterval`, `CurveResiduals` | curve fits, back-transformed to original units |
 | `MarginOfError(useY, level)` | margin of error of the mean of x or y |
@@ -74,7 +75,7 @@ Pass either to a constructor of `Regression`, `RegressionPvalue` or `RegressionQ
 | `StackedRegression.Fit(levels, confidenceLevel = 0.95, gridCount = 50, axes = null)` | shared grid built from the data |
 | `StackedRegression.Fit(levels, xGrid, confidenceLevel = 0.95, axes = null)` | caller-supplied shared grid |
 | `StackedAxes` | optional labels/units for x, y, z (metadata only) |
-| `StackedRegressionResult` | `XGrid`, `Levels` (fit, `Line` with mean and prediction bands, `Points`), `Displacements`, `UnpairedCounts`, `SlopeComparisons`, `SlopeHomogeneity`, `Axes` |
+| `StackedRegressionResult` | `XGrid`, `Levels` (fit, `Line` with mean and prediction bands, `Points`, residual SE, RMSE, adjusted R²), `Displacements`, `UnpairedCounts`, `SlopeComparisons`, `SlopeHomogeneity`, `Axes` |
 | `ToJson()` / `FromJson(json)` | hand the result to a renderer; camelCase, NaN → `null`, `schemaVersion` 1 |
 
 Details: [stacked-regression-contract.md](stacked-regression-contract.md).

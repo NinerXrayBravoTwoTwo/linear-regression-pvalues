@@ -204,7 +204,7 @@ public class StackedExtrasTests
         var level = doc.RootElement.GetProperty("levels")[0];
         Assert.Equal(
             ["z", "label", "n", "slope", "intercept", "slopeStandardError", "interceptStandardError",
-             "slopePValue", "interceptPValue", "rSquared", "slopeCI", "interceptCI", "xMin", "xMax", "line", "points"],
+             "slopePValue", "interceptPValue", "rSquared", "slopeCI", "interceptCI", "xMin", "xMax", "line", "points", "residualStandardError", "rootMeanSquareError", "adjustedRSquared"],
             level.EnumerateObject().Select(p => p.Name).ToArray());
         Assert.Equal(
             ["x", "yHat", "meanLower", "meanUpper", "inRange", "predictionLower", "predictionUpper"],

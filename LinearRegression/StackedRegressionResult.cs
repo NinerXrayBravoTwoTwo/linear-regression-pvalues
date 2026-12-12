@@ -96,6 +96,30 @@ public readonly record struct StackedLevelFit(
     }
 
     private readonly IReadOnlyList<StackedObservedPoint>? _points;
+
+    /// <summary>
+    ///     Residual standard error of this level's fit, sqrt(RSS / (n − 2)); same as
+    ///     <see cref="RegressionPvalue.ResidualStandardError" />. NaN when the fit is invalid
+    ///     (fewer than 3 points, non-finite data, or no variation in x).
+    /// </summary>
+    [JsonPropertyOrder(16)]
+    public double ResidualStandardError { get; init; } = double.NaN;
+
+    /// <summary>
+    ///     Root mean square error of this level's fit, sqrt(RSS / n) (denominator n, not n − 2); same as
+    ///     <see cref="RegressionPvalue.RootMeanSquareError" />. NaN when the line is undefined
+    ///     (fewer than 2 points, non-finite data, or no variation in x).
+    /// </summary>
+    [JsonPropertyOrder(17)]
+    public double RootMeanSquareError { get; init; } = double.NaN;
+
+    /// <summary>
+    ///     Adjusted R² of this level's fit, 1 − (1 − R²)(n − 1)/(n − 2); same as
+    ///     <see cref="RegressionPvalue.AdjustedRSquared" />. NaN when the fit is invalid or
+    ///     <see cref="RSquared" /> is NaN.
+    /// </summary>
+    [JsonPropertyOrder(18)]
+    public double AdjustedRSquared { get; init; } = double.NaN;
 }
 
 /// <summary>

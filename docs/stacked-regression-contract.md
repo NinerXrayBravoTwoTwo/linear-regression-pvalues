@@ -65,7 +65,8 @@ fields are unchanged and keep their order. `FromJson` treats missing `displaceme
 `unpairedCounts`, `slopeComparisons` and each level's `points` as empty, a missing
 `slopeHomogeneity` as all-NaN, and a missing `axes` as all-null. One caveat: a missing
 `predictionLower` / `predictionUpper` on a line point is read as `0`, not NaN, because
-System.Text.Json supplies the default for an absent value-type property. JSON written by this
+System.Text.Json supplies the default for an absent value-type property; the same applies to a
+missing `residualStandardError` / `rootMeanSquareError` / `adjustedRSquared` on a level. JSON written by this
 version always contains those keys. A published breaking change to this shape would need a new
 schema version.
 
@@ -86,6 +87,8 @@ mean-response interval at that x (`MeanResponseInterval`), not the wider predict
 false means an extrapolation (or an undefined range), and a renderer may fade or clip it.
 `predictionLower` / `predictionUpper` are the prediction interval for a single new observation at
 that x (`PredictionInterval`, same confidence level). It is wider than the mean-response band.
+Each level also has `residualStandardError`, `rootMeanSquareError` and `adjustedRSquared`
+(see [Fit statistics per level](#fit-statistics-per-level)).
 
 Every level's `line` has the same length as `xGrid`, and `line[i].x` equals `xGrid[i]`. Mesh by
 index: connect `levels[k].line[i]` to `levels[k+1].line[i]` for each i.
@@ -129,7 +132,10 @@ cover [1, 5], so the grid ends are marked `inRange: false`. This is actual libra
         { "id": null, "x": 3, "y": 5, "yHat": 4, "residual": 1 },
         { "id": null, "x": 4, "y": 4, "yHat": 4.6, "residual": -0.6 },
         { "id": null, "x": 5, "y": 5, "yHat": 5.2, "residual": -0.19999999999999996 }
-      ]
+      ],
+      "residualStandardError": 0.8944271909999159,
+      "rootMeanSquareError": 0.6928203230275509,
+      "adjustedRSquared": 0.4666666666666668
     },
     {
       "z": 2,
@@ -159,7 +165,10 @@ cover [1, 5], so the grid ends are marked `inRange: false`. This is actual libra
         { "id": null, "x": 4, "y": 4, "yHat": 5, "residual": -1 },
         { "id": null, "x": 6, "y": 8, "yHat": 7.1, "residual": 0.8999999999999999 },
         { "id": null, "x": 8, "y": 9, "yHat": 9.2, "residual": -0.20000000000000018 }
-      ]
+      ],
+      "residualStandardError": 0.7958224257542215,
+      "rootMeanSquareError": 0.6164414002968976,
+      "adjustedRSquared": 0.9449275362318844
     }
   ],
   "displacements": [],
@@ -268,6 +277,30 @@ Each level has a `points` array, in input order, one entry per input point:
 - `yHat`: the fitted value on this level's line at that x, and `residual` = y − ŷ. Both come from
   `RegressionPvalue.Residuals()` (its `Fit` and `Residual`). When the fit is invalid (fewer than 3
   points, non-finite data, or no variation in x) both are NaN, written as JSON `null`.
+
+## Fit statistics per level
+
+Each level has three more fit-quality numbers, the same as the `RegressionPvalue` properties
+`ResidualStandardError`, `RootMeanSquareError` and `AdjustedRSquared`. RSS is the residual sum of
+squares, sum (y − ŷ)², and n is the level's number of points.
+
+| JSON field | C# property | Definition | NaN (JSON `null`) when |
+|---|---|---|---|
+| `residualStandardError` | `ResidualStandardError` | √(RSS / (n − 2)), the residual standard error (standard error of the estimate), df = n − 2 | n ≤ 2, non-finite data, or no variation in x |
+| `rootMeanSquareError` | `RootMeanSquareError` | √(RSS / n), RMSE with **denominator n** | n < 2, non-finite data, or no variation in x |
+| `adjustedRSquared` | `AdjustedRSquared` | 1 − (1 − R²)(n − 1)/(n − 2), for one predictor | n ≤ 2, non-finite data, no variation in x, or `rSquared` is NaN (for example all y equal) |
+
+The two error measures differ only in the denominator: residual standard error divides by n − 2
+(the degrees of freedom left after fitting the intercept and slope) and is the s used by the slope
+and intercept standard errors; RMSE divides by n and is a descriptive measure of fit.
+RMSE = residualStandardError · √((n − 2) / n), so RMSE is never larger. For 2 points the line passes
+through both, so `rootMeanSquareError` is 0 while the other two are `null`.
+`residualStandardError` matches Excel `STEYX` and statsmodels `sqrt(mse_resid)`; `adjustedRSquared`
+matches statsmodels `rsquared_adj`.
+
+In the JSON each level lists them after `points`, in the order `residualStandardError`,
+`rootMeanSquareError`, `adjustedRSquared`. They were added after 1.7.0 without a schema bump:
+`schemaVersion` stays 1 and every earlier field is unchanged.
 
 ## Prediction band
 
