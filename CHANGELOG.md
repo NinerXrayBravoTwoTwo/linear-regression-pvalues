@@ -5,6 +5,14 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Added
+- `RegressionPvalue.ResidualStandardError` = √(RSS / (n − 2)), `RootMeanSquareError` = √(RSS / n)
+  (denominator n) and `AdjustedRSquared` = 1 − (1 − R²)(n − 1)/(n − 2). NaN when undefined.
+- The same three values per stacked level: `StackedLevelFit.ResidualStandardError`,
+  `RootMeanSquareError` and `AdjustedRSquared`, written by `ToJson` after `points` as
+  `residualStandardError`, `rootMeanSquareError` and `adjustedRSquared` (NaN as `null`).
+  Additive: `schemaVersion` stays 1.
+
 ## [1.7.0] - 2026-12-07
 
 Minor version (semantic versioning): adds new public API (`StackedRegression` and its result types,

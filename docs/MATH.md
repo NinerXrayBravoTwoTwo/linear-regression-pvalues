@@ -182,6 +182,30 @@ $$
 df₁ = K − 1, df₂ = N − 2K. NaN when K < 2 or df₂ ≤ 0. See
 [docs/stacked-regression-contract.md](stacked-regression-contract.md).
 
+## Fit statistics: residual standard error, RMSE and adjusted R²
+
+With $\mathrm{RSS} = \sum (y_i - \hat y_i)^2$ and $n$ stored points:
+
+$$
+s = \sqrt{\frac{\mathrm{RSS}}{n-2}}, \qquad
+\mathrm{RMSE} = \sqrt{\frac{\mathrm{RSS}}{n}}, \qquad
+\bar R^2 = 1 - (1 - R^2)\,\frac{n-1}{n-2} .
+$$
+
+$s$ is `ResidualStandardError` (residual standard error, or standard error of the estimate). It
+divides by the n − 2 degrees of freedom left after fitting the intercept and slope, and it is the
+$s$ behind `SlopeStandardError`, `InterceptStandardError` and the intervals. `RootMeanSquareError`
+divides by $n$ instead, so $\mathrm{RMSE} = s\sqrt{(n-2)/n}$; it describes the fit and is not
+used for inference. Adjusted $R^2$ (`AdjustedRSquared`) is the one-predictor form and can be
+negative.
+
+$s$ and adjusted $R^2$ are NaN when the slope test is undefined (n < 3, non-finite data, or no
+variation in x); adjusted $R^2$ is also NaN when $R^2$ is NaN (for example all y equal). RMSE needs
+only the line, so it is NaN when n < 2, the data are non-finite, or x does not vary; with n = 2 it
+is 0. For tiny5, RSS = 2.4 and n = 5 give $s = \sqrt{0.8} = 0.894427$,
+$\mathrm{RMSE} = \sqrt{0.48} = 0.692820$ and adjusted $R^2 = 1 - 0.4 \cdot 4/3 = 0.466667$.
+Each stacked level reports the same three values.
+
 ## Residuals, leverage and Cook's distance
 
 For each point $(x_i, y_i)$ the fitted value is $\hat y_i = \bar y + b\,(x_i - \bar x)$ and the **residual** is
