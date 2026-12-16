@@ -2,11 +2,13 @@
 
 A quick guide to which public type or call to use. The full member tables are in the
 [README API overview](../README.md#api-overview); formulas are in [MATH.md](MATH.md); the stacked
-JSON shape is in [stacked-regression-contract.md](stacked-regression-contract.md).
+JSON shape is in [stacked-regression-contract.md](stacked-regression-contract.md). The
+`RegressionPvalue` JSON shape, including missing keys and invalid JSON, is in the README under
+RegressionPvalue JSON and on `ToJson` / `FromJson`.
 
 Rules that apply everywhere: statistics are read-only properties, operations with arguments are
 methods, and undefined results are `double.NaN`, not exceptions (exceptions are only for structural
-misuse such as null arguments or mismatched lengths).
+misuse such as null arguments, mismatched lengths, or JSON that does not match the expected shape).
 
 ## Which type?
 
@@ -50,6 +52,7 @@ Use `RegressionPvalue` instead if you need p-values, intervals, residuals, or th
 | `Residuals()` | per-point residual, standardized/studentized residual, leverage, Cook's distance |
 | `CurveMeanResponseInterval`, `CurvePredictionInterval`, `CurveResiduals` | curve fits, back-transformed to original units |
 | `MarginOfError(useY, level)` | margin of error of the mean of x or y |
+| `ToJson()` / `FromJson(json)` | save and reload the stored points, ids and built-in curve. camelCase, NaN → `null`, `schemaVersion` 1. Missing `curve` means linear; missing `points` or `ids` means none; a missing `x` or `y` is 0. Invalid JSON, `custom`, or a mismatched `ids` length throws `JsonException` |
 
 ## `RegressionQValue : RegressionPvalue` — multiple testing
 

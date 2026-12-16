@@ -136,4 +136,17 @@ public partial class Regression
     }
 
     private static double Finite(double v) => double.IsFinite(v) ? v : double.NaN;
+
+    /// <summary>
+    ///     Replace <see cref="Transform" /> without touching the running sums or, on
+    ///     <see cref="RegressionPvalue" />, the stored points.
+    ///     <see cref="RegressionPvalue.FromJson" /> calls this after adding points that are already linearized,
+    ///     so the curve is not applied a second time.
+    /// </summary>
+    /// <param name="transform">The transform to install. Not applied to points already stored.</param>
+    internal void RestoreTransform(CurveTransform transform)
+    {
+        ArgumentNullException.ThrowIfNull(transform);
+        _transform = transform;
+    }
 }
