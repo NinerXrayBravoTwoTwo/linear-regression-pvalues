@@ -4,7 +4,7 @@ All notable changes to `LinearRegression.Pvalues`. Dates are release or version-
 The NuGet package carries the same notes in its README. The git history has notes on every small change.
 
 ## [Unreleased]
-
+No unreleased features
 ## [2.0.0] - 2026-12-16
 
 Major version (semantic versioning): drops the `net8.0` target. Projects that target .NET 8 can no
