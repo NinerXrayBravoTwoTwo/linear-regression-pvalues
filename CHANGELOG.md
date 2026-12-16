@@ -6,6 +6,8 @@ The NuGet package carries the same notes in its README. The git history has note
 ## [Unreleased]
 
 ### Added
+- `RegressionPvalue.ToJson()` / `FromJson(json)`: camelCase JSON (`schemaVersion`, `curve`, `points`, `ids`) with `schemaVersion` 1. `points` are the stored coordinates, already linearized for a curve fit, and are not transformed again on read. `ids` is null when the instance has no ids. Non-finite numbers are JSON `null` and read back as NaN, so ±∞ is not preserved. `FromJson` rebuilds the running sums from the points, so the slope, intercept, R², p-values, standard errors, fit statistics and residuals match. A custom `CurveTransform` cannot be serialized (`InvalidOperationException` on write, `JsonException` on read).
+- Missing keys are accepted: no `curve` means linear, no `points` or `ids` means none, a missing `x` or `y` is 0, and a missing `schemaVersion` is accepted (`FromJson` does not require version 1). Unknown properties are ignored. Malformed JSON, an unknown curve, or an `ids` length that differs from `points` throws `JsonException`. A null string throws `ArgumentNullException`.
 - `RegressionPvalue.Log10PValue`: base-10 logarithm of the two-tailed slope p-value
   (Student t, n − 2). Equals `Math.Log10(PValue)` when that p-value is representable.
   When `PValue` underflows to 0 (below about 1e-308) the logarithm is computed from the

@@ -21,6 +21,7 @@ NuGet package: [`LinearRegression.Pvalues`](https://www.nuget.org/packages/Linea
 - **Curve fits** — exponential (y = b·e^(mx)), power (y = b·x^m) and logarithmic (y = b + m·ln x), or your own
   transforms, after the TI-59 ST-12 program: enter raw (x, y), get b, m and predictions back in original units.
 - **Point ids** — optionally tag each (x, y) with a string id that stays aligned with the data.
+- **JSON** (`RegressionPvalue`) — `ToJson` / `FromJson` persist the stored points, optional ids and the built-in curve (camelCase, `schemaVersion` 1, NaN as `null`). Reloading rebuilds the sums, so the residuals and the derived statistics match.
 - **Numerically stable streaming** — Welford updates (with Dec and Merge support) keep results accurate for data
   far from zero, e.g. x = 1e9 + small, where raw sums of squares cancel.
 - **Q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
@@ -137,6 +138,11 @@ var fromSpans = new RegressionPvalue(xs, ys);                        // = new Re
 var curveFromSpans = new RegressionPvalue(xs, ys, CurveFit.Power);   // raw values in, transformed points stored
 var withIds = new RegressionPvalue(new[] { "a", "b", "c", "d", "e" }, xs, ys);
 fromSpans.AddRange(new double[] { 6, 7 }, new double[] { 7, 9 });    // same as Add(x, y) for each pair
+
+// 8. JSON: stored points (linearized, when a curve is in use), ids and the built-in curve.
+//    FromJson rebuilds the sums, so the p-value, intervals and residuals match.
+string json = growth.ToJson();
+RegressionPvalue again = RegressionPvalue.FromJson(json);
 ```
 
 ### Q-values and multiple-testing adjustment
@@ -219,7 +225,16 @@ arguments are methods.
 | `AdjustedRSquared` | property | adjusted R² for one predictor, 1 − (1 − R²)(n − 1)/(n − 2); NaN in the same cases as `ResidualStandardError`, or when `RSquared` is NaN |
 | `Residuals()`, `CurveResiduals()` | methods | `IReadOnlyList<ResidualPoint>`, one per stored point in `DataPoints` order: `X`, `Y`, `Fit`, `Residual`, `Standardized` (residual / s), `Studentized` (residual / (s·√(1 − h))), `Leverage` (h) and `CooksDistance`. Matches statsmodels `resid` and `get_influence()`. NaN fields when the fit is undefined (fewer than 3 points, NaN/∞ in the data, all x equal); a perfect fit gives residual 0 with NaN scaled fields. `Residuals()` of a curve fit is in the linearized units; `CurveResiduals()` gives `X`, `Y`, `Fit`, `Residual` in original units, with the other fields from the linearized fit |
 | `MarginOfError(bool useY = false, double confidenceLevel = 0.95)` | method | `(Mean, MarginOfError)` for mean of x or y; NaN when n < 2, any NaN or ±∞ point, or level outside (0, 1) |
+| `ToJson()` / `FromJson(string json)` | methods | camelCase, stable property order, `schemaVersion` 1. Writes the stored points (linearized for a curve), optional ids and the built-in curve; NaN and ±∞ are `null`. `FromJson` rebuilds the sums from those points. See [RegressionPvalue JSON](#regressionpvalue-json) |
 | `ToString()` | method | `Regression` summary plus ` PValue: …` (`n/a` when the p-value is NaN) |
+
+#### RegressionPvalue JSON
+
+`ToJson()` writes indented camelCase JSON with `schemaVersion`, `curve`, `points` and `ids`, in that order. `schemaVersion` is `1` (`RegressionPvalue.CurrentSchemaVersion`). `points` are the stored `DataPoints`. For a curve fit those coordinates are already linearized — `(x, ln y)` for exponential, `(ln x, ln y)` for power, `(ln x, y)` for logarithmic — and `FromJson` does not transform them again. `ids` is `null` when the instance has no ids, or one string per point when `IdPoints` is in use (empty strings included). Derived statistics are not written. `FromJson` adds the points in order and rebuilds the sums, so the slope, intercept, R², p-values, standard errors, fit statistics and residuals match. A direct edit of the raw sums (`Sx` and the rest) is not in the document and is not restored. NaN and ±∞ are JSON `null` and read back as NaN, so a round trip cannot tell infinity from NaN.
+
+Missing keys are accepted. A missing `curve` means linear. A missing or JSON-null `points` means no points. A missing or JSON-null `ids` means no ids. A missing `schemaVersion` is accepted and is not stored; `ToJson` always writes `1`, and `FromJson` does not require `schemaVersion` to equal `1`. A missing `x` or `y` on a point is `0`, the same System.Text.Json default as a missing value-type field on a stacked result. JSON `null` for `x` or `y` is NaN. A null entry in `ids` is stored as `""`. Unknown properties are ignored. When `ids` is present, including an empty array, its length must equal `points`.
+
+Invalid JSON throws `JsonException`: malformed text, a JSON `null` document, a wrong type, an unknown curve name, `curve` of `custom` (or the integer 4), and an `ids` length that differs from `points`. `FromJson(null)` throws `ArgumentNullException`. `ToJson()` throws `InvalidOperationException` when `Curve` is `CurveFit.Custom`, because a custom transform is a pair of functions and has no JSON form. Built-in curve names are `linear`, `exponential`, `power` and `logarithmic` (any casing). The enum's integer value is also accepted.
 
 ### `RegressionQValue : RegressionPvalue`
 
