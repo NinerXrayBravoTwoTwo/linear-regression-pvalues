@@ -43,6 +43,7 @@ Use `RegressionPvalue` instead if you need p-values, intervals, residuals, or th
 |---|---|
 | Constructors: list `(x, y)`, list `(id, x, y)`, spans, curve variants | `DataPoints` / `IdPoints` keep the points (and ids) |
 | `PValue` | two-tailed test that the slope ≠ 0 |
+| `Log10PValue` | log10 of that p-value; finite when `PValue` underflows below about 1e-308; −∞ for a perfect non-zero slope |
 | `SlopeStandardError`, `ConfidenceInterval(level)`, `ConfidenceIntervalPlus(level)` | slope SE and CI; `Plus` also returns slope, SE and p together |
 | `InterceptStandardError`, `InterceptPValue`, `InterceptConfidenceInterval(level)` | the same for the y-intercept |
 | `MeanResponseInterval(x, level)` | band for the fitted mean at x |

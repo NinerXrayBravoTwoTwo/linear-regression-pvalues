@@ -78,13 +78,28 @@ This is mathematically equal to $2\,(1 - F(\lvert t\rvert))$. The library uses t
 $1 - F$ rounds to 0 once $p$ falls below about $10^{-16}$, while $F(-\lvert t\rvert)$ keeps full precision
 (for example $p = 1.03\times10^{-20}$ instead of 0). This is Excel's `T.DIST.2T(ABS(t), n-2)`.
 
+`Log10PValue` is $\log_{10}(p_b)$. When `PValue` is a positive double it is that logarithm.
+Below about $10^{-308}$, `PValue` underflows to 0 and the logarithm is taken from the same probability
+written as a regularized incomplete beta,
+
+$$
+p_b = I_x\!\left(\frac{\mathrm{df}}{2},\ \frac{1}{2}\right), \qquad
+x = \frac{\mathrm{df}}{\mathrm{df} + t_b^2},
+$$
+
+which is the identity MathNet uses for the Student t CDF (MathNet.Numerics 5.0.0 has no log-CDF for
+Student t, and no log of the regularized incomplete beta). The power series of $I_x$ is summed in
+log space, so the result stays finite. A perfect fit with a non-zero slope is the limit $p_b = 0$,
+so `Log10PValue` is $-\infty$. Invalid cases match `PValue` (NaN). A curve fit reports this for the
+linearized slope.
+
 Confidence interval at level $1 - \alpha$ (default 0.95), where $t_{1-\alpha/2,\,\mathrm{df}}$ is the t quantile:
 
 $$
 b \pm t_{1-\alpha/2,\,n-2}\;\mathrm{SE}_b
 $$
 
-Members: `PValue`, `SlopeStandardError` ($\mathrm{SE}_b$, Excel `LINEST` row 2, column 1), `ConfidenceInterval(level)`, `ConfidenceIntervalPlus(level)` (which also returns $\mathrm{SE}_b$).
+Members: `PValue`, `Log10PValue`, `SlopeStandardError` ($\mathrm{SE}_b$, Excel `LINEST` row 2, column 1), `ConfidenceInterval(level)`, `ConfidenceIntervalPlus(level)` (which also returns $\mathrm{SE}_b$).
 
 ## Intercept: standard error, t, p-value, confidence interval
 
