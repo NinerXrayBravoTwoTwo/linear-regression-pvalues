@@ -21,7 +21,8 @@ NuGet package: [`LinearRegression.Pvalues`](https://www.nuget.org/packages/Linea
 - **Curve fits** — exponential (y = b·e^(mx)), power (y = b·x^m) and logarithmic (y = b + m·ln x), or your own
   transforms, after the TI-59 ST-12 program: enter raw (x, y), get b, m and predictions back in original units.
 - **Point ids** — optionally tag each (x, y) with a string id that stays aligned with the data.
-- **JSON** (`RegressionPvalue`) — `ToJson` / `FromJson` persist the stored points, optional ids and the built-in curve (camelCase, `schemaVersion` 1, NaN as `null`). Reloading rebuilds the sums, so the residuals and the derived statistics match.
+- **JSON** (`RegressionPvalue`) — `ToJson` / `FromJson` persist the stored points, optional ids and the built-in curve (camelCase, `schemaVersion` 1, NaN as `null`). Reloading rebuilds the sums, so the residuals and the derived statistics match. A sums-only fit has no points to write; the sums are not part of that document.
+- **Fit from sums** (`RegressionPvalue.FromSums`, `FromCenteredSums`) — slope, intercept, correlation, R², standard errors, p-values, confidence intervals, mean-response and prediction intervals, residual standard error, RMSE and adjusted R² from summary statistics, with no stored points. Raw sums match a point fit within the precision those sums still hold. Centred moments (Sxx, Syy, Cxy) keep data far from zero accurate.
 - **Numerically stable streaming** — Welford updates (with Dec and Merge support) keep results accurate for data
   far from zero, e.g. x = 1e9 + small, where raw sums of squares cancel.
 - **Q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
@@ -143,6 +144,15 @@ fromSpans.AddRange(new double[] { 6, 7 }, new double[] { 7, 9 });    // same as 
 //    FromJson rebuilds the sums, so the p-value, intervals and residuals match.
 string json = growth.ToJson();
 RegressionPvalue again = RegressionPvalue.FromJson(json);
+
+// 9. Fit from sums when the points are already gone. These are the same registers as N, Sx, Sy, Sx2, Sy2, Sxy.
+//    Pass min and max when you know them: constant x or y is not visible in the sums alone.
+//    FromCenteredSums takes the means and Sxx, Syy, Cxy when the raw sums would cancel (x far from zero).
+var fromSums = RegressionPvalue.FromSums(
+    pr.N, pr.Sx, pr.Sy, pr.Sx2, pr.Sy2, pr.Sxy,
+    minX: pr.MinX, maxX: pr.MaxX, minY: pr.MinY, maxY: pr.MaxY);
+Console.WriteLine($"sums-only p = {fromSums.PValue}, residual SE {fromSums.ResidualStandardError}");
+Console.WriteLine($"residuals stored: {fromSums.Residuals().Count}"); // 0 — there are no points
 ```
 
 ### Q-values and multiple-testing adjustment
@@ -225,16 +235,37 @@ arguments are methods.
 | `AdjustedRSquared` | property | adjusted R² for one predictor, 1 − (1 − R²)(n − 1)/(n − 2); NaN in the same cases as `ResidualStandardError`, or when `RSquared` is NaN |
 | `Residuals()`, `CurveResiduals()` | methods | `IReadOnlyList<ResidualPoint>`, one per stored point in `DataPoints` order: `X`, `Y`, `Fit`, `Residual`, `Standardized` (residual / s), `Studentized` (residual / (s·√(1 − h))), `Leverage` (h) and `CooksDistance`. Matches statsmodels `resid` and `get_influence()`. NaN fields when the fit is undefined (fewer than 3 points, NaN/∞ in the data, all x equal); a perfect fit gives residual 0 with NaN scaled fields. `Residuals()` of a curve fit is in the linearized units; `CurveResiduals()` gives `X`, `Y`, `Fit`, `Residual` in original units, with the other fields from the linearized fit |
 | `MarginOfError(bool useY = false, double confidenceLevel = 0.95)` | method | `(Mean, MarginOfError)` for mean of x or y; NaN when n < 2, any NaN or ±∞ point, or level outside (0, 1) |
-| `ToJson()` / `FromJson(string json)` | methods | camelCase, stable property order, `schemaVersion` 1. Writes the stored points (linearized for a curve), optional ids and the built-in curve; NaN and ±∞ are `null`. `FromJson` rebuilds the sums from those points. See [RegressionPvalue JSON](#regressionpvalue-json) |
+| `FromSums(n, sumX, sumY, sumXX, sumYY, sumXY, curve = Linear, minX, maxX, minY, maxY)`, `FromSums(..., CurveTransform)`, `FromCenteredSums(n, meanX, meanY, sumSquaresX, sumSquaresY, sumProducts, ...)` | static methods | fit from summary statistics, no stored points. Inference uses `n`; RSS is Syy − Cxy²/Sxx. See [Fit from sums](#fit-from-sums) |
+| `ToJson()` / `FromJson(string json)` | methods | camelCase, stable property order, `schemaVersion` 1. Writes the stored points (linearized for a curve), optional ids and the built-in curve; NaN and ±∞ are `null`. `FromJson` rebuilds the sums from those points. A sums-only fit writes empty `points` and does not round-trip. See [RegressionPvalue JSON](#regressionpvalue-json) |
 | `ToString()` | method | `Regression` summary plus ` PValue: …` (`n/a` when the p-value is NaN) |
 
 #### RegressionPvalue JSON
 
-`ToJson()` writes indented camelCase JSON with `schemaVersion`, `curve`, `points` and `ids`, in that order. `schemaVersion` is `1` (`RegressionPvalue.CurrentSchemaVersion`). `points` are the stored `DataPoints`. For a curve fit those coordinates are already linearized — `(x, ln y)` for exponential, `(ln x, ln y)` for power, `(ln x, y)` for logarithmic — and `FromJson` does not transform them again. `ids` is `null` when the instance has no ids, or one string per point when `IdPoints` is in use (empty strings included). Derived statistics are not written. `FromJson` adds the points in order and rebuilds the sums, so the slope, intercept, R², p-values, standard errors, fit statistics and residuals match. A direct edit of the raw sums (`Sx` and the rest) is not in the document and is not restored. NaN and ±∞ are JSON `null` and read back as NaN, so a round trip cannot tell infinity from NaN.
+`ToJson()` writes indented camelCase JSON with `schemaVersion`, `curve`, `points` and `ids`, in that order. `schemaVersion` is `1` (`RegressionPvalue.CurrentSchemaVersion`). `points` are the stored `DataPoints`. For a curve fit those coordinates are already linearized — `(x, ln y)` for exponential, `(ln x, ln y)` for power, `(ln x, y)` for logarithmic — and `FromJson` does not transform them again. `ids` is `null` when the instance has no ids, or one string per point when `IdPoints` is in use (empty strings included). Derived statistics are not written. `FromJson` adds the points in order and rebuilds the sums, so the slope, intercept, R², p-values, standard errors, fit statistics and residuals match. A direct edit of the raw sums (`Sx` and the rest) is not in the document and is not restored. A sums-only fit (`FromSums` / `FromCenteredSums`) has no points, so `ToJson` writes an empty `points` array and `FromJson` does not restore n or the sums. `schemaVersion` stays 1; the sums are not added to the document. Keep the sums yourself, or build a point-based instance when the points have to round-trip. NaN and ±∞ are JSON `null` and read back as NaN, so a round trip cannot tell infinity from NaN.
 
 Missing keys are accepted. A missing `curve` means linear. A missing or JSON-null `points` means no points. A missing or JSON-null `ids` means no ids. A missing `schemaVersion` is accepted and is not stored; `ToJson` always writes `1`, and `FromJson` does not require `schemaVersion` to equal `1`. A missing `x` or `y` on a point is `0`, the same System.Text.Json default as a missing value-type field on a stacked result. JSON `null` for `x` or `y` is NaN. A null entry in `ids` is stored as `""`. Unknown properties are ignored. When `ids` is present, including an empty array, its length must equal `points`.
 
 Invalid JSON throws `JsonException`: malformed text, a JSON `null` document, a wrong type, an unknown curve name, `curve` of `custom` (or the integer 4), and an `ids` length that differs from `points`. `FromJson(null)` throws `ArgumentNullException`. `ToJson()` throws `InvalidOperationException` when `Curve` is `CurveFit.Custom`, because a custom transform is a pair of functions and has no JSON form. Built-in curve names are `linear`, `exponential`, `power` and `logarithmic` (any casing). The enum's integer value is also accepted.
+
+#### Fit from sums
+
+`FromSums` loads `n`, Σx, Σy, Σx², Σy² and Σxy (the properties `N`, `Sx`, `Sy`, `Sx2`, `Sy2`, `Sxy`) and returns a `RegressionPvalue` with no stored points. Slope, intercept, correlation, R², slope and intercept standard errors, `PValue`, `Log10PValue`, the confidence intervals, `MeanResponseInterval`, `PredictionInterval`, `PredictionStandardError`, `ResidualStandardError`, `RootMeanSquareError` and `AdjustedRSquared` use that `n` and RSS = Syy − Cxy²/Sxx. They match a point fit of the same sums within the precision the sums still hold. `FromCenteredSums` takes the means and the centred moments Sxx, Syy and Cxy instead of the raw sums. Use it when x or y sit far from zero: raw Σx² − (Σx)²/n cancels, and the centred moments do not. `sumSquaresX` is Σ(x − mean)², not Σx².
+
+With a curve, pass sums of the already linearized coordinates (the values `DataPoints` would hold). The curve is not applied to the sums. A `CurveTransform` overload covers a custom transform the same way.
+
+`n` is a finite double ≥ 0, the same type as `N`, and it does not have to be an integer. Degrees of freedom are n − 2. Fewer than 3 observations makes the slope tests NaN, same as a short point list. A negative, NaN or infinite `n` throws `ArgumentOutOfRangeException`. `CurveFit.Custom` on the enum overload throws the same way (pass a `CurveTransform`).
+
+**Min and max.** Constant x is `MinX == MaxX` and constant y is `MinY == MaxY`. The sums do not contain the range. Pass both ends of an axis, or omit both. A finite min greater than the matching finite max throws `ArgumentException`. One end without the other throws too.
+
+- When an axis is omitted and its centred sum of squares is finite and ≤ 0, that axis is constant: min and max are both the mean. Constant x makes the slope NaN and the slope test undefined. Constant y makes `PValue` NaN.
+- When an axis is omitted and its centred sum of squares is > 0, or is not finite, min and max are NaN. NaN is not equal to NaN, so the constant shortcut does not run. A tiny positive sum counts as variation, and the slope test is defined when n ≥ 3, the values are finite, and Sxx > 0. Repeated values such as `x = 0.1` can leave a raw Sxx around 1e-18. A point fit sees min == max and reports the slope test undefined. `FromSums` with the range omitted reports it defined. Pass equal min and max to force the undefined result.
+- A supplied range is stored as given. min ≠ max does not restore variation the sums have lost: Sxx ≤ 0 still leaves the slope test undefined. Raw sums of data far from zero often round Sxx to 0 or below. `FromCenteredSums` with a positive Sxx is what keeps the test defined.
+
+Non-finite sums, and non-finite supplied endpoints, do not throw. They set the same NaN or infinity flags as a non-finite point, and the tests are NaN. Inconsistent sums are not rejected up front. `Slope` is the usual quotient. A negative RSS larger than about 1e-8 of the terms being subtracted is NaN, so the residual-based statistics are NaN. A smaller negative RSS is rounding and becomes 0.
+
+**What a sums-only fit does not contain.** `DataPoints`, `IdPoints`, `Residuals()` and `CurveResiduals()` are empty. `DataPointsCount()` is 0 while `N` is the supplied count. There is no per-point leverage, studentized residual or Cook's distance. `Add` and `Dec` throw `InvalidOperationException`. `ToJson` writes the usual document with an empty `points` array, and `FromJson` reloads an empty regression.
+
+The reconstructed raw sums on a `FromCenteredSums` fit (`Sx2` and the rest) can drop digits when the mean is large. `MeanX` is `Sx / N` from that reconstruction. The intercept and the intervals use the means you passed.
 
 ### `RegressionQValue : RegressionPvalue`
 

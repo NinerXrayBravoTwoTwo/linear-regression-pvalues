@@ -9,11 +9,15 @@ public partial class RegressionPvalue
     ///     and <see cref="DataPoints" /> are updated (the stored coordinates are the linearized values).
     ///     When <see cref="IdPoints" /> is already in use, an empty id is appended so the two lists stay aligned;
     ///     use <see cref="Add(string, double, double)" /> to supply an id. O(1) amortized.
+    ///     A sums-only fit has no points; this throws rather than attaching one point to sums that already
+    ///     describe a different count.
     /// </summary>
+    /// <exception cref="InvalidOperationException">This instance was built from sums (<see cref="FromSums(double, double, double, double, double, double, CurveFit, double?, double?, double?, double?)" />).</exception>
     /// <param name="x">X value of data (raw, when a curve is in use).</param>
     /// <param name="y">Y value of data (raw, when a curve is in use).</param>
     public override void Add(double x, double y)
     {
+        ThrowIfSumsOnly();
         var stored = StoredForm(x, y);
         base.Add(x, y);
         _dataPoints.Add(stored);
@@ -58,9 +62,11 @@ public partial class RegressionPvalue
     ///     sums from silently diverging (a <see cref="Regression"/> with no stored points still subtracts, as
     ///     before). After a removal that was an extreme value, min and max are rescanned from the remaining points;
     ///     an empty instance has the same min/max sentinels as <see cref="Regression()" />.
+    ///     A sums-only fit has no points to match; this throws <see cref="InvalidOperationException" />.
     /// </remarks>
     public override void Dec(double x, double y)
     {
+        ThrowIfSumsOnly();
         var stored = StoredForm(x, y);
         var i = IndexOfPoint(stored.x, stored.y);
         if (i < 0)
@@ -77,6 +83,7 @@ public partial class RegressionPvalue
     /// <param name="y">Previous Y value of data (raw, when a curve is in use).</param>
     public void Dec(string id, double x, double y)
     {
+        ThrowIfSumsOnly();
         if (_idPoints.Count == 0)
             return;
         var stored = StoredForm(x, y);
@@ -168,4 +175,12 @@ public partial class RegressionPvalue
     }
 
     private void InvalidatePValue() => _isSavedPvalue = false;
+
+    private void ThrowIfSumsOnly()
+    {
+        if (!_sumsOnly)
+            return;
+        throw new InvalidOperationException(
+            "This regression was built from sums and has no points to add or remove.");
+    }
 }

@@ -16,7 +16,7 @@ public partial class RegressionPvalue
     /// </returns>
     public (double Mean, double MarginOfError) MarginOfError(bool useY = false, double confidenceLevel = 0.95)
     {
-        if (DataPoints.Count() < 2 || IsDataContainsNan || IsDataContainsInf
+        if (SampleSize < 2 || IsDataContainsNan || IsDataContainsInf
             || !(confidenceLevel > 0 && confidenceLevel < 1))
             return (double.NaN, double.NaN);
 

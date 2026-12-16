@@ -21,6 +21,12 @@ The library accumulates these centred sums with Welford's streaming update, meas
 (Chan's pairwise combine is used in `Merge`, and the exact reverse update in `Dec`), so they stay accurate when the data
 are far from zero. The raw sums `Sx`, `Sx2` and so on are still kept for the public properties.
 
+`RegressionPvalue.FromSums` loads all six raw registers in one call, including `N` (which has no public
+setter). The centred moments are then the textbook formulas, so they have only the precision those raw
+sums still hold. `FromCenteredSums` loads $\bar x$, $\bar y$, $S_{xx}$, $S_{yy}$ and $S_{xy}$ directly
+and keeps them as the streaming moments, which is how a fit far from zero stays accurate after the points
+are gone.
+
 **Downdate precision (`Dec`).** Removing a point reverses the Welford update by subtraction. If the removed point
 dominated the sums (for example $x = 0$ added to data near $10^6$, where it adds about $10^{12}$ to $S_{xx}$
 against a true $S_{xx}$ of about $10^{-3}$), plain doubles keep only about 16 digits of that $10^{12}$, and the
@@ -61,6 +67,18 @@ s^2 = \frac{\mathrm{RSS}}{n-2}, \qquad \mathrm{df} = n - 2
 $$
 
 $s$ is Excel's `STEYX`, the standard error of the y estimate.
+
+With $b = S_{xy}/S_{xx}$ the residual sum of squares is also
+
+$$
+\mathrm{RSS} = S_{yy} - \frac{S_{xy}^2}{S_{xx}}.
+$$
+
+A point fit still sums the squared residuals of the stored points, and that total matches this value.
+`FromSums` and `FromCenteredSums` use the identity because they have no points: an empty point list would
+otherwise sum to 0 and look like a perfect fit. A negative result within about $10^{-8}$ of the size of
+the terms is rounding and becomes 0. A larger negative value means the sums disagree (real points cannot
+produce it); RSS is then NaN and the residual-based statistics are NaN.
 
 ## Slope: standard error, t, p-value, confidence interval
 
@@ -440,9 +458,12 @@ state was six data registers of running sums:
 
 Every statistic was computed from these registers. The same page covers the mean (`2nd x̄`), standard deviation
 (`INV 2nd x̄`) and variance (`2nd Op 11`). The manual also notes that "data that has already been so grouped can be
-entered directly into these registers"; the library's settable `Sx`, `Sy`, `Sx2`, `Sy2` and `Sxy` do the same.
-`Regression` keeps that design: it streams data and never stores the points. Only `RegressionPvalue` keeps them,
-because the residuals behind its p-values need them.
+entered directly into these registers"; the library's settable `Sx`, `Sy`, `Sx2`, `Sy2` and `Sxy` do the same,
+and `RegressionPvalue.FromSums` loads `N` together with those five (assigning a raw sum still does not set `N`).
+`Regression` keeps that design: it streams data and never stores the points. A point-based `RegressionPvalue`
+keeps them, because per-point residuals need them. A sums-only `RegressionPvalue` does not: its RSS is
+$S_{yy} - S_{xy}^2/S_{xx}$, so the p-values and intervals do not read the point list. `ToJson` still writes
+points only.
 
 Because the running sums are all there is, their precision matters. Each pair is folded in and can later be taken
 out again, and that must not wear away the digits of the points that stay. The library therefore keeps centred,

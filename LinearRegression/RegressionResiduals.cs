@@ -23,7 +23,8 @@ public partial class RegressionPvalue
     ///     </list>
     ///     When the fit is not defined (fewer than 3 points, any NaN or infinite value in the data, or all x equal)
     ///     the list still has one entry per point, with X and Y as stored and every other field NaN. An instance with
-    ///     no stored points returns an empty list. Never throws.
+    ///     no stored points returns an empty list, including a sums-only fit (<see cref="FromSums(double, double, double, double, double, double, CurveFit, double?, double?, double?, double?)" />): there are no
+    ///     per-point residuals to invent. Never throws.
     /// </returns>
     /// <remarks>
     ///     <para>Fit is ȳ + m·(x − x̄), the same value as <see cref="MeanResponseInterval" />, and the residual is

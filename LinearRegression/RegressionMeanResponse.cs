@@ -93,7 +93,7 @@ public partial class RegressionPvalue
         if (se == 0)
             return (fit, fit, fit); // zero residual: interval collapses to the fitted value
 
-        double degreesOfFreedom = DataPoints.Count() - 2;
+        double degreesOfFreedom = SampleSize - 2;
         var tCritical = new StudentT(0, 1, degreesOfFreedom)
             .InverseCumulativeDistribution(1 - (1 - confidenceLevel) / 2);
         var margin = tCritical * se;
@@ -105,7 +105,7 @@ public partial class RegressionPvalue
         if (!IsSlopeTestDefined() || !double.IsFinite(x))
             return double.NaN;
 
-        var n = DataPoints.Count();
+        var n = SampleSize;
         var s2 = ResidualSumOfSquares / (n - 2);
         var dx = x - CenterX;
         var se = Math.Sqrt(s2 * ((includeObservationVariance ? 1.0 : 0.0) + 1.0 / n + dx * dx / SumOfSquaresX));

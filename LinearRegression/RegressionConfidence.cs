@@ -9,8 +9,8 @@ public partial class RegressionPvalue
     /// </summary>
     /// <param name="confidenceLevel">Confidence level, strictly between 0 and 1 (default 0.95).</param>
     /// <returns>
-    ///     (Lower, Upper). Both are <see cref="double.NaN" /> when the interval is invalid: fewer than 3 data
-    ///     points, any NaN or infinite value, no variation in x, or a confidence level outside (0, 1).
+    ///     (Lower, Upper). Both are <see cref="double.NaN" /> when the interval is invalid: fewer than 3
+    ///     observations, any NaN or infinite value, no variation in x, or a confidence level outside (0, 1).
     ///     When the residual is zero (perfect fit, including constant y) the interval collapses to (Slope, Slope).
     ///     Never throws.
     /// </returns>
@@ -25,7 +25,7 @@ public partial class RegressionPvalue
     /// </summary>
     /// <param name="confidenceLevel">Confidence level, strictly between 0 and 1 (default 0.95).</param>
     /// <returns>
-    ///     (Lower, Upper, Slope, StandardError, PValue). When the slope test is invalid (fewer than 3 points,
+    ///     (Lower, Upper, Slope, StandardError, PValue). When the slope test is invalid (fewer than 3 observations,
     ///     any NaN or infinite value, no variation in x) every element is <see cref="double.NaN" />. An invalid
     ///     confidence level makes only Lower and Upper NaN. PValue is the same value as <see cref="PValue" />.
     ///     Never throws.
@@ -37,7 +37,7 @@ public partial class RegressionPvalue
             return (double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
 
         var slope = Slope;
-        var n = DataPoints.Count();
+        var n = SampleSize;
         var seSlope = ComputeSlopeStandardError(SumOfSquaresX, n);
         var pValue = PValue;
 
