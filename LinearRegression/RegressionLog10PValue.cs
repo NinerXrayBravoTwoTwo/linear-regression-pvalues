@@ -110,7 +110,7 @@ public partial class RegressionPvalue
 
     /// <summary>
     ///     ln(1 + x) for x &gt; -1. <c>Math.Log(1 + x)</c> cancels when x is small; multiplying back by
-    ///     x / ((1 + x) - 1) restores those bits. .NET has no Math.Log1p on net8.0.
+    ///     x / ((1 + x) - 1) restores those bits. The BCL has no Math.Log1p.
     /// </summary>
     private static double Log1p(double x)
     {

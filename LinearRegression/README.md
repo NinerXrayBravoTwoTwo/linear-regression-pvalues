@@ -46,14 +46,14 @@ dotnet add package LinearRegression.Pvalues
 
 Or from source: clone this repository and add a project reference to `LinearRegression/LinearRegression.csproj`.
 
-Requirements: .NET 8 or later (the package targets `net8.0` and `net10.0`). Building from source needs the .NET 10 SDK (see `global.json`). The only dependency is [MathNet.Numerics](https://numerics.mathdotnet.com/) 5.0
+Requirements: .NET 10 or later (the package targets `net10.0`). Building from source needs the .NET 10 SDK (see `global.json`). The only dependency is [MathNet.Numerics](https://numerics.mathdotnet.com/) 5.0
 (for the Student t distribution), which NuGet installs for you.
 
 Build and test:
 
 ```bash
 dotnet build
-dotnet test                      # net8.0 and net10.0, via Microsoft.Testing.Platform (global.json)
+dotnet test                      # net10.0, via Microsoft.Testing.Platform (global.json)
 dotnet test --coverage --coverage-output-format cobertura   # code coverage, written under TestResults/
 ```
 
@@ -301,7 +301,11 @@ Linear only (no curve fits) in schema version 1. Non-finite numbers become JSON 
 | `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
-- **Unreleased** (package version is still 1.8.0; not published): `RegressionPvalue.FromSums` and `FromCenteredSums` build a fit from summary statistics with no stored points. JSON `schemaVersion` stays 1. See [CHANGELOG.md](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md).
+- **Version 2.0.0:  December 16, 2026** (major version: drops `net8.0`):
+- The package targets `net10.0` only. Microsoft ended support for .NET 8 and .NET 9 on November 10, 2026. A project that targets .NET 8 can no longer use this package; stay on 1.8.0 for `net8.0`.
+- New `RegressionPvalue.FromSums` and `FromCenteredSums`: a fit from summary statistics with no stored points. Raw sums, or centred moments when x or y are far from zero. JSON `schemaVersion` stays 1; a sums-only fit does not round-trip through `ToJson`.
+- New `RegressionPvalue.ToJson` / `FromJson`: camelCase JSON of the stored points, optional ids and the built-in curve (`schemaVersion` 1, NaN as `null`). Reloading rebuilds the sums.
+- New `RegressionPvalue.Log10PValue`: base-10 logarithm of the slope p-value. Stays finite when `PValue` underflows to 0; negative infinity for a perfect fit with a non-zero slope.
 - **Version 1.8.0:  December 12, 2026** (new API, no breaking changes):
 - New fit statistics on `RegressionPvalue`: `ResidualStandardError` = √(RSS / (n − 2)), `RootMeanSquareError` = √(RSS / n) and `AdjustedRSquared` = 1 − (1 − R²)(n − 1)/(n − 2). Each stacked level reports the same three values (`StackedLevelFit`), written by `ToJson` as `residualStandardError`, `rootMeanSquareError` and `adjustedRSquared`. Additive; `schemaVersion` stays 1.
 - **Version 1.7.0:  December 7, 2026** (new API, no breaking changes):

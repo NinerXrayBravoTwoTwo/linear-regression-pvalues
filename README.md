@@ -46,14 +46,14 @@ dotnet add package LinearRegression.Pvalues
 
 Or from source: clone this repository and add a project reference to `LinearRegression/LinearRegression.csproj`.
 
-Requirements: .NET 8 or later (the package targets `net8.0` and `net10.0`). Building from source needs the .NET 10 SDK (see `global.json`). The only dependency is [MathNet.Numerics](https://numerics.mathdotnet.com/) 5.0
+Requirements: .NET 10 or later (the package targets `net10.0`). Building from source needs the .NET 10 SDK (see `global.json`). The only dependency is [MathNet.Numerics](https://numerics.mathdotnet.com/) 5.0
 (for the Student t distribution), which NuGet installs for you.
 
 Build and test:
 
 ```bash
 dotnet build
-dotnet test                      # net8.0 and net10.0, via Microsoft.Testing.Platform (global.json)
+dotnet test                      # net10.0, via Microsoft.Testing.Platform (global.json)
 dotnet test --coverage --coverage-output-format cobertura   # code coverage, written under TestResults/
 ```
 
@@ -326,7 +326,7 @@ Some names are traditional rather than modern (for example `Sx2` for Σx²). Old
 | `docs/stacked-regression-contract.md` | stacked-regression JSON contract |
 | `docs/SCAFFOLDING.md` | closed historical record of the 2026-11-21 cleanup |
 | `CHANGELOG.md` | release notes |
-| `.github/workflows/ci.yml` | build and test (Release, net8.0 + net10.0) on pull requests and pushes to `main` |
+| `.github/workflows/ci.yml` | build and test (Release, net10.0) on pull requests and pushes to `main` |
 | `.github/workflows/publish.yml` | publish to nuget.org with Trusted Publishing, then create the GitHub release |
 
 ## Releasing
