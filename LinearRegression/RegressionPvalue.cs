@@ -17,6 +17,10 @@ namespace LinearRegression;
 ///     <see cref="Regression.Add(double, double)" /> appends to <see cref="DataPoints" /> and
 ///     <see cref="Regression.Dec(double, double)" /> removes one matching stored point, so residual-based
 ///     results (p-values, standard errors, intervals, residuals) stay consistent with the current point set.
+///     <see cref="FromSums(double, double, double, double, double, double, CurveFit, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double})" />
+///     and <see cref="FromCenteredSums(double, double, double, double, double, double, CurveFit, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double})" />
+///     are the exception: they store no points. Inference then uses <see cref="Regression.N" /> and a residual
+///     sum of squares computed from the centred moments. Per-point results stay empty.
 /// </remarks>
 [Serializable]
 public partial class RegressionPvalue : Regression
@@ -43,6 +47,8 @@ public partial class RegressionPvalue : Regression
     ///     <see cref="Dec(double, double)" /> removes one matching occurrence, so this stays aligned with the
     ///     running sums. For a curve fit the stored coordinates are the transformed values (for example (x, ln y)).
     ///     Use <c>.ElementAt(i)</c> for one point.
+    ///     A sums-only fit (<see cref="FromSums(double, double, double, double, double, double, CurveFit, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double})" />)
+    ///     has an empty sequence: the points were never supplied.
     /// </summary>
     public IEnumerable<(double x, double y)> DataPoints => _dataPoints;
 
@@ -89,7 +95,9 @@ public partial class RegressionPvalue : Regression
 
     /// <summary>
     ///     Number of stored points in <see cref="DataPoints" />. Equals <see cref="Regression.N" /> after any
-    ///     sequence of <see cref="Add(double, double)" /> and <see cref="Dec(double, double)" />.
+    ///     sequence of <see cref="Add(double, double)" /> and <see cref="Dec(double, double)" /> on a point-based
+    ///     instance. A sums-only fit stores nothing, so this is 0 while <see cref="Regression.N" /> is the count
+    ///     the sums were built from.
     /// </summary>
     /// <returns>The number of stored (x, y) points.</returns>
     public int DataPointsCount() => _dataPoints.Count;
@@ -115,8 +123,10 @@ public partial class RegressionPvalue : Regression
     ///     <para>A value in [0, 1], or <see cref="double.NaN" /> when the test is invalid. NaN is the only
     ///     "invalid" marker: this property never returns 1 or infinity as a stand-in, and never throws, so
     ///     invalid results can be filtered with <see cref="double.IsNaN" /> in large batches.</para>
-    ///     <para>Invalid (NaN) when: fewer than 3 data points; any x or y is NaN or infinite; x has no
-    ///     variation (all x equal); y has no variation (all y equal: slope 0 with zero residual, t = 0/0).</para>
+    ///     <para>Invalid (NaN) when: fewer than 3 observations; any x or y is NaN or infinite; x has no
+    ///     variation (all x equal); y has no variation (all y equal: slope 0 with zero residual, t = 0/0).
+    ///     A sums-only fit counts <see cref="Regression.N" /> observations, and its constant-x / constant-y
+    ///     result follows the min/max rule on <see cref="FromSums(double, double, double, double, double, double, CurveFit, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double})" />.</para>
     ///     <para>Valid edge case: a perfect fit with a non-zero slope (zero residual) returns 0.</para>
     ///     <para><see cref="Log10PValue" /> is the base-10 logarithm of this value, including when it underflows to 0.</para>
     /// </value>
@@ -142,7 +152,7 @@ public partial class RegressionPvalue : Regression
             return double.NaN; // all y equal: slope 0, residual 0, t = 0/0
 
         var slope = Slope;
-        var n = DataPoints.Count();
+        var n = SampleSize;
         var seSlope = ComputeSlopeStandardError(SumOfSquaresX, n);
 
         if (seSlope == 0)
@@ -187,7 +197,7 @@ public partial class RegressionPvalue : Regression
                 return Math.Log10(p);
 
             // PValue is 0: either a perfect non-zero fit (true p = 0) or the t CDF underflowed.
-            var n = DataPoints.Count();
+            var n = SampleSize;
             var seSlope = ComputeSlopeStandardError(SumOfSquaresX, n);
             if (seSlope == 0.0)
                 return double.NegativeInfinity;
@@ -201,17 +211,31 @@ public partial class RegressionPvalue : Regression
     }
 
     /// <summary>
-    ///     True when the slope t-test is defined: at least 3 points, all finite, and x varies.
+    ///     True when the slope t-test is defined: at least 3 observations, all finite, and x varies.
     ///     Shared by <see cref="PValue" />, <see cref="ConfidenceInterval" />,
     ///     <see cref="ConfidenceIntervalPlus" />, <see cref="MeanResponseInterval" />,
     ///     <see cref="PredictionInterval" /> and the stacked slope tests.
+    ///     The observation count is <see cref="SampleSize" />: stored points, or <see cref="Regression.N" />
+    ///     for a sums-only fit. <see cref="Regression.MinX" /> != <see cref="Regression.MaxX" /> is the constant-x
+    ///     check. A sums-only fit with no x range leaves both NaN when Sxx &gt; 0, and NaN is not equal to NaN,
+    ///     so an unknown range does not by itself make this false.
     /// </summary>
     internal bool IsSlopeTestDefined() =>
-        DataPoints.Count() >= 3
+        SampleSize >= 3
         && !IsDataContainsNan
         && !IsDataContainsInf
         && MinX != MaxX
         && SumOfSquaresX > 0;
+
+    /// <summary>
+    ///     Observations for degrees of freedom and for dividing RSS.
+    ///     A sums-only fit uses <see cref="Regression.N"/>. A point fit uses the stored point count,
+    ///     which stays equal to N through <see cref="Add(double, double)" /> and <see cref="Dec(double, double)" />.
+    /// </summary>
+    private double SampleSize => _sumsOnly ? N : _dataPoints.Count;
+
+    /// <summary>True after <see cref="FromSums(double, double, double, double, double, double, CurveFit, double?, double?, double?, double?)" /> or <see cref="FromCenteredSums(double, double, double, double, double, double, CurveFit, double?, double?, double?, double?)" />. No points are stored.</summary>
+    private bool _sumsOnly;
 
     /// <summary>
     ///     Corrected sum of squares of x: Sxx = sum((x - mean x)^2), accumulated with Welford's update
@@ -223,26 +247,62 @@ public partial class RegressionPvalue : Regression
     ///     Standard error of the slope: sqrt( (RSS / (n - 2)) / Sxx ).
     ///     (Previously divided by VarianceX = Sxx / n, which inflated the SE by sqrt(n).)
     /// </summary>
-    private double ComputeSlopeStandardError(double sxx, int n) => Math.Sqrt(ResidualSumOfSquares / (n - 2) / sxx);
+    private double ComputeSlopeStandardError(double sxx, double n) => Math.Sqrt(ResidualSumOfSquares / (n - 2) / sxx);
 
     internal double ResidualSumOfSquares
     {
         get
         {
-            double rss = 0;
-            var slope = Slope;
-
-            // RSS = sum of (y - predicted y)^2, computed from centred values: residual = (y - mean y) - m (x - mean x).
-            // Same value as y - (m x + b), but without the cancellation of m x + b when x is far from zero.
-            foreach (var (x, y) in DataPoints)
+            // Point fits, including an empty one, keep the historical loop. An empty list sums to 0.
+            // A sums-only fit has no points; 0 would look like a perfect fit, so RSS comes from the sums.
+            if (!_sumsOnly)
             {
-                var residual = DeviationY(y) - slope * DeviationX(x);
-                rss += residual * residual;
+                double rss = 0;
+                var slope = Slope;
+
+                // RSS = sum of (y - predicted y)^2, computed from centred values: residual = (y - mean y) - m (x - mean x).
+                // Same value as y - (m x + b), but without the cancellation of m x + b when x is far from zero.
+                foreach (var (x, y) in DataPoints)
+                {
+                    var residual = DeviationY(y) - slope * DeviationX(x);
+                    rss += residual * residual;
+                }
+
+                return rss;
             }
 
-            return rss;
+            return ResidualSumOfSquaresFromSums();
         }
     }
+
+    /// <summary>
+    ///     RSS = Syy − Cxy²/Sxx. A negative value within <see cref="RssNegativeTolerance" /> of the
+    ///     subtracted terms is rounding and becomes 0. A larger negative value cannot occur for real
+    ///     points; it is an inconsistent set of sums and returns NaN.
+    /// </summary>
+    private double ResidualSumOfSquaresFromSums()
+    {
+        var sxx = SumOfSquaresX;
+        var syy = CenteredSumSquaresY;
+        var cxy = CenteredCoMoment;
+        if (!(sxx > 0) || !double.IsFinite(syy) || !double.IsFinite(cxy))
+            return double.NaN;
+
+        var explained = cxy * (cxy / sxx);
+        var rss = syy - explained;
+        if (!double.IsFinite(rss))
+            return double.NaN;
+        if (rss >= 0)
+            return rss;
+
+        var scale = Math.Abs(syy) + Math.Abs(explained);
+        if (scale == 0 || rss >= -RssNegativeTolerance * scale)
+            return 0.0;
+        return double.NaN;
+    }
+
+    // Relative room for a negative RSS that is only double rounding. Larger means the sums disagree.
+    private const double RssNegativeTolerance = 1e-8;
 
     /// <summary>
     ///     CDF of the t-distribution (for calculating p-value).

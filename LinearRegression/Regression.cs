@@ -203,6 +203,57 @@ public partial class Regression
         MinX = other.MinX; MinY = other.MinY; MaxX = other.MaxX; MaxY = other.MaxY;
     }
 
+    /// <summary>
+    ///     Replace n and the raw sums and switch to the textbook centred formulas.
+    ///     <see cref="RegressionPvalue.FromSums(double, double, double, double, double, double, CurveFit, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double}, System.Nullable{System.Double})"/>
+    ///     uses this so the fit has the precision of the supplied sums. Streaming (Welford) stays off:
+    ///     the centred moments are not recoverable once Σx² has cancelled.
+    /// </summary>
+    internal void LoadRawSums(double n, double sumX, double sumY, double sumXX, double sumYY, double sumXY)
+    {
+        N = n;
+        _sx = sumX;
+        _sy = sumY;
+        _sx2 = sumXX;
+        _sy2 = sumYY;
+        _sxy = sumXY;
+        _streamingValid = false;
+        ResetStreaming();
+    }
+
+    /// <summary>
+    ///     Replace n and the centred moments (means, Sxx, Syy, Cxy) and keep streaming on, so slope and
+    ///     intercept use those moments. Raw sums are the double reconstruction n·mean and Sxx + n·mean²,
+    ///     which drops digits when the mean is large. Non-finite moments clear the raw sums and turn
+    ///     streaming off; the caller still records the NaN/∞ flags.
+    /// </summary>
+    internal void LoadCenteredSums(double n, double meanX, double meanY, double sumSquaresX, double sumSquaresY, double sumProducts)
+    {
+        N = n;
+        if (!double.IsFinite(meanX) || !double.IsFinite(meanY)
+            || !double.IsFinite(sumSquaresX) || !double.IsFinite(sumSquaresY) || !double.IsFinite(sumProducts))
+        {
+            _sx = _sy = _sx2 = _sy2 = _sxy = double.NaN;
+            _streamingValid = false;
+            ResetStreaming();
+            return;
+        }
+
+        _streamingValid = true;
+        _kx = 0;
+        _ky = 0;
+        _meanX = meanX;
+        _meanY = meanY;
+        _m2X = sumSquaresX;
+        _m2Y = sumSquaresY;
+        _cXY = sumProducts;
+        _sx = n * meanX;
+        _sy = n * meanY;
+        _sx2 = sumSquaresX + _sx * meanX;
+        _sy2 = sumSquaresY + _sy * meanY;
+        _sxy = sumProducts + _sx * meanY;
+    }
+
     private void ResetStreaming()
     {
         _kx = _ky = 0;

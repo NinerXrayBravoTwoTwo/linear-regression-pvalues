@@ -8,7 +8,8 @@ RegressionPvalue JSON and on `ToJson` / `FromJson`.
 
 Rules that apply everywhere: statistics are read-only properties, operations with arguments are
 methods, and undefined results are `double.NaN`, not exceptions (exceptions are only for structural
-misuse such as null arguments, mismatched lengths, or JSON that does not match the expected shape).
+misuse such as null arguments, mismatched lengths, an invalid `FromSums` argument, or JSON that does
+not match the expected shape).
 
 ## Which type?
 
@@ -16,6 +17,7 @@ misuse such as null arguments, mismatched lengths, or JSON that does not match t
 |---|---|
 | Running sums only (fit, means, variances), points not kept | `Regression` |
 | The same, plus slope/intercept tests, intervals, residuals, stored points or ids | `RegressionPvalue` (adds to `Regression`) |
+| Summary statistics only (raw sums, or centred moments), plus inference, points not kept | `RegressionPvalue.FromSums` / `FromCenteredSums` |
 | The slope p-value adjusted within a family of tests | `RegressionQValue` (adds to `RegressionPvalue`) |
 | Exponential, power, logarithmic or custom-transform fit | any of the above with a `CurveFit` or `CurveTransform` argument |
 | Several independent lines at different Z levels, on one shared x-grid, as JSON | `StackedRegression.Fit` |
@@ -53,7 +55,9 @@ Use `RegressionPvalue` instead if you need p-values, intervals, residuals, or th
 | `Residuals()` | per-point residual, standardized/studentized residual, leverage, Cook's distance |
 | `CurveMeanResponseInterval`, `CurvePredictionInterval`, `CurveResiduals` | curve fits, back-transformed to original units |
 | `MarginOfError(useY, level)` | margin of error of the mean of x or y |
-| `ToJson()` / `FromJson(json)` | save and reload the stored points, ids and built-in curve. camelCase, NaN → `null`, `schemaVersion` 1. Missing `curve` means linear; missing `points` or `ids` means none; a missing `x` or `y` is 0. Invalid JSON, `custom`, or a mismatched `ids` length throws `JsonException` |
+| `FromSums(n, sumX, sumY, sumXX, sumYY, sumXY, curve = Linear, minX, maxX, minY, maxY)` and the `CurveTransform` overload | fit from the raw sums, no stored points. Inference uses `n`. RSS is Syy − Cxy²/Sxx. With a curve, the sums are already linearized |
+| `FromCenteredSums(n, meanX, meanY, sumSquaresX, sumSquaresY, sumProducts, ...)` | the same from the centred moments (Sxx, Syy, Cxy), so data far from zero keep their precision. `sumSquaresX` is not Σx² |
+| `ToJson()` / `FromJson(json)` | save and reload the stored points, ids and built-in curve. camelCase, NaN → `null`, `schemaVersion` 1. Missing `curve` means linear; missing `points` or `ids` means none; a missing `x` or `y` is 0. Invalid JSON, `custom`, or a mismatched `ids` length throws `JsonException`. A sums-only fit writes empty `points`; `FromJson` does not restore n or the sums |
 
 ## `RegressionQValue : RegressionPvalue` — multiple testing
 

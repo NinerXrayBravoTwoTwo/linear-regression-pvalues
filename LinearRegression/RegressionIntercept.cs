@@ -26,7 +26,7 @@ public partial class RegressionPvalue
             if (!IsSlopeTestDefined())
                 return double.NaN;
 
-            var se = ComputeSlopeStandardError(SumOfSquaresX, DataPoints.Count());
+            var se = ComputeSlopeStandardError(SumOfSquaresX, SampleSize);
             return double.IsFinite(se) ? se : double.NaN;
         }
     }
@@ -47,7 +47,7 @@ public partial class RegressionPvalue
             if (!IsSlopeTestDefined())
                 return double.NaN;
 
-            var n = DataPoints.Count();
+            var n = SampleSize;
             var sxx = SumOfSquaresX;
             var meanX = CenterX;
             var s2 = ResidualSumOfSquares / (n - 2);
@@ -85,7 +85,7 @@ public partial class RegressionPvalue
             if (!double.IsFinite(t))
                 return double.NaN;
 
-            double degreesOfFreedom = DataPoints.Count() - 2;
+            double degreesOfFreedom = SampleSize - 2;
             var p = 2 * new StudentT(0, 1, degreesOfFreedom).CumulativeDistribution(-Math.Abs(t));
             return double.IsNaN(p) ? double.NaN : Math.Clamp(p, 0.0, 1.0);
         }
@@ -111,7 +111,7 @@ public partial class RegressionPvalue
         if (se == 0)
             return (intercept, intercept);
 
-        double degreesOfFreedom = DataPoints.Count() - 2;
+        double degreesOfFreedom = SampleSize - 2;
         var tCritical = new StudentT(0, 1, degreesOfFreedom).InverseCumulativeDistribution(1 - (1 - confidenceLevel) / 2);
         var margin = tCritical * se;
         return (intercept - margin, intercept + margin);

@@ -19,6 +19,10 @@ public partial class RegressionPvalue
     ///     <see cref="IdPoints" /> is in use. Derived statistics are not written.
     ///     Non-finite numbers (NaN, ±∞) are written as <c>null</c>, the same rule as
     ///     <see cref="StackedRegressionResult.ToJson" />. Never throws for ordinary NaN or infinite data.
+    ///     A sums-only fit has no stored points, so <c>points</c> is empty and <c>ids</c> is null. The sums
+    ///     themselves are not in the document (<see cref="CurrentSchemaVersion" /> stays 1).
+    ///     <see cref="FromJson" /> of that document is an empty regression: keep the sums, or serialize a
+    ///     point-based instance when the points have to round-trip.
     /// </summary>
     /// <returns>The JSON text.</returns>
     /// <exception cref="InvalidOperationException">
@@ -54,7 +58,8 @@ public partial class RegressionPvalue
     ///     The points are added in order as already-stored coordinates (the curve is not applied a second time),
     ///     then the curve is installed, so the running sums, residuals and derived statistics match an instance
     ///     built from the same stored points. A direct write to a raw sum (<see cref="Regression.Sx" /> and the
-    ///     rest) is not in the document and is not restored.
+    ///     rest) is not in the document and is not restored. A sums-only fit (<see cref="FromSums(double, double, double, double, double, double, CurveFit, double?, double?, double?, double?)" />) writes
+    ///     an empty <c>points</c> array, so reading that document does not restore n or the sums.
     /// </summary>
     /// <param name="json">JSON text from <see cref="ToJson" />, or the same shape.</param>
     /// <returns>A new <see cref="RegressionPvalue" />. Not a <see cref="RegressionQValue" />.</returns>
