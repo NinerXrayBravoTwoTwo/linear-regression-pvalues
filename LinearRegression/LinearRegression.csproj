@@ -1,13 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<!-- Both current LTS releases. -->
-		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+		<!-- Current LTS. .NET 8 and .NET 9 left support on 2026-11-10. -->
+		<TargetFramework>net10.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<!-- Ship XML docs in the package (IntelliSense). -->
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
-		<!-- GeneratePackageOnBuild removed: with multi-targeting it makes 'dotnet pack' fail (NU5026).
+		<!-- GeneratePackageOnBuild removed: it made 'dotnet pack' fail (NU5026) while the project multi-targeted.
 		     Build the package with: dotnet pack -c Release -->
 	</PropertyGroup>
 
@@ -22,7 +22,7 @@
 	<PropertyGroup>
 		<!-- NuGet metadata -->
 		<PackageId>LinearRegression.Pvalues</PackageId>
-		<Version>1.8.0</Version>
+		<Version>2.0.0</Version>
 		<Authors>Jillian England</Authors>
 		<Company>Hyperfaceted</Company>
 		<Copyright>Copyright © Jillian England 2001–2026</Copyright>
@@ -35,7 +35,7 @@
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<!-- Matches LICENSE (GNU AGPL v3); "or later" per Jill, 2026-11-20. Was LGPL-3.0-or-later. -->
 		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
-		<PackageReleaseNotes>1.8.0: new API, no breaking changes. ResidualStandardError = sqrt(RSS/(n-2)), RootMeanSquareError = sqrt(RSS/n) and AdjustedRSquared = 1-(1-R^2)(n-1)/(n-2) on RegressionPvalue, and the same three per stacked level (JSON residualStandardError, rootMeanSquareError, adjustedRSquared; schemaVersion stays 1). Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
+		<PackageReleaseNotes>2.0.0: major version. Drops net8.0; the package targets net10.0 only, so a project that targets .NET 8 can no longer use this package (Microsoft ended support for .NET 8 and .NET 9 on 2026-11-10; stay on 1.8.0 for net8.0). New API: FromSums and FromCenteredSums (fit from summary statistics, no stored points), ToJson/FromJson (camelCase, schemaVersion 1), and Log10PValue (finite when PValue underflows). Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
 		<IncludeSymbols>true</IncludeSymbols>
 		<!-- Modern symbol package format -->
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>

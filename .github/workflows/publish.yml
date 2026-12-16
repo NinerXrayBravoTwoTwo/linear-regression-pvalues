@@ -60,12 +60,10 @@ jobs:
             exit 1
           fi
 
-      - name: Set up .NET 8 and 10
+      - name: Set up .NET 10
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       - name: Check the csproj version matches the tag
         run: |
@@ -75,7 +73,7 @@ jobs:
             exit 1
           fi
 
-      - name: Test (Release, net8.0 and net10.0)
+      - name: Test (Release, net10.0)
         run: dotnet test -c Release
 
       - name: Pack (Release)

@@ -5,6 +5,18 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-16
+
+Major version (semantic versioning): drops the `net8.0` target. Projects that target .NET 8 can no
+longer use this package. The library and tests target `net10.0` only (.NET 10, the current LTS).
+Microsoft ended support for .NET 8 and .NET 9 on November 10, 2026. Also adds new public API
+(`FromSums` / `FromCenteredSums`, `ToJson` / `FromJson`, `Log10PValue`).
+
+### Breaking
+- Dropped `net8.0`. The package targets `net10.0` only, so a project that targets .NET 8 cannot
+  reference 2.0.0. Stay on 1.8.0 for `net8.0`. CI and publish install the .NET 10 SDK and test
+  `net10.0`.
+
 ### Added
 - `RegressionPvalue.FromSums(n, sumX, sumY, sumXX, sumYY, sumXY, curve = Linear, minX, maxX, minY, maxY)` builds a fit from the six raw-sum registers with no stored points. `FromCenteredSums(n, meanX, meanY, sumSquaresX, sumSquaresY, sumProducts, ...)` takes the means and the centred moments Sxx, Syy and Cxy, which keep their digits when x or y are far from zero (raw Σx² − (Σx)²/n does not). Both have a `CurveTransform` overload. The sums are of the already linearized coordinates when a curve is set; they are not transformed again. Slope, intercept, correlation, R², slope and intercept standard errors, `PValue`, `Log10PValue`, confidence intervals, mean-response and prediction intervals, `ResidualStandardError`, `RootMeanSquareError` and `AdjustedRSquared` use the supplied n and RSS = Syy − Cxy²/Sxx. `DataPoints`, `IdPoints`, `Residuals()` and `CurveResiduals()` are empty (`DataPointsCount()` is 0). `Add` / `Dec` throw `InvalidOperationException`.
 - Omitted min/max: an axis whose centred sum of squares is finite and ≤ 0 is treated as constant (`Min` = `Max` = the mean), so constant x leaves the slope test undefined and constant y leaves `PValue` NaN. Otherwise that min and max are NaN, and a tiny positive centred sum counts as variation. That can disagree with a point fit of repeated values such as x = 0.1, where the point fit sees min == max. Pass equal min and max to force the undefined result. A range with min ≠ max does not restore variation that the sums have already lost (Sxx ≤ 0 still leaves the slope test undefined).
@@ -339,7 +351,8 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.8.0...v2.0.0
 [1.8.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.5.0...v1.6.0
