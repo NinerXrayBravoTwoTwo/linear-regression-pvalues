@@ -4,10 +4,11 @@ namespace LinearRegression;
 
 /// <summary>
 ///     A <see cref="Regression" /> that also keeps a copy of its points, so it can test the fit: slope p-value and
-///     confidence interval (<see cref="PValue" />, <see cref="ConfidenceInterval" />,
-///     <see cref="ConfidenceIntervalPlus" />), intercept standard error, p-value and interval, a mean-response
-///     band and prediction interval at a given x (<see cref="MeanResponseInterval" />,
-///     <see cref="PredictionInterval" />), and the margin of error of a mean. All tests use the Student t
+///     its base-10 logarithm (<see cref="PValue" />, <see cref="Log10PValue" />), confidence interval
+///     (<see cref="ConfidenceInterval" />, <see cref="ConfidenceIntervalPlus" />), intercept standard error,
+///     p-value and interval, a mean-response band and prediction interval at a given x
+///     (<see cref="MeanResponseInterval" />, <see cref="PredictionInterval" />), and the margin of error of a mean.
+///     All tests use the Student t
 ///     distribution with n − 2 degrees of freedom (n − 1 for <see cref="MarginOfError" />), and every invalid
 ///     result is <see cref="double.NaN" />. The formulas are in docs/MATH.md.
 /// </summary>
@@ -117,6 +118,7 @@ public partial class RegressionPvalue : Regression
     ///     <para>Invalid (NaN) when: fewer than 3 data points; any x or y is NaN or infinite; x has no
     ///     variation (all x equal); y has no variation (all y equal: slope 0 with zero residual, t = 0/0).</para>
     ///     <para>Valid edge case: a perfect fit with a non-zero slope (zero residual) returns 0.</para>
+    ///     <para><see cref="Log10PValue" /> is the base-10 logarithm of this value, including when it underflows to 0.</para>
     /// </value>
     public double PValue
     {
@@ -159,6 +161,43 @@ public partial class RegressionPvalue : Regression
             return double.NaN;
 
         return Math.Clamp(pValue, 0.0, 1.0); // only absorbs floating-point rounding
+    }
+
+    /// <summary>
+    ///     Base-10 logarithm of <see cref="PValue" />, the two-tailed test that the slope is not 0.
+    /// </summary>
+    /// <value>
+    ///     <para>log10 of the Student t p-value with n − 2 degrees of freedom. NaN in every case where
+    ///     <see cref="PValue" /> is NaN (fewer than 3 points, any NaN or infinite coordinate, all x equal,
+    ///     or all y equal).</para>
+    ///     <para>When <see cref="PValue" /> is positive this is <c>Math.Log10(PValue)</c>. Below about 1e-308
+    ///     the probability underflows to 0 and this stays finite, computed from the log of the same
+    ///     regularized incomplete beta. A perfect fit with a non-zero slope (<see cref="PValue" /> is 0
+    ///     exactly, not by underflow) returns <see cref="double.NegativeInfinity" />. Never throws.
+    ///     With a curve fit this is the log10 p-value of the linearized slope.</para>
+    /// </value>
+    public double Log10PValue
+    {
+        get
+        {
+            var p = PValue;
+            if (double.IsNaN(p))
+                return double.NaN;
+            if (p > 0.0)
+                return Math.Log10(p);
+
+            // PValue is 0: either a perfect non-zero fit (true p = 0) or the t CDF underflowed.
+            var n = DataPoints.Count();
+            var seSlope = ComputeSlopeStandardError(SumOfSquaresX, n);
+            if (seSlope == 0.0)
+                return double.NegativeInfinity;
+
+            var t = Slope / seSlope;
+            if (!double.IsFinite(t))
+                return double.NaN;
+
+            return Log10TwoTailedStudentT(Math.Abs(t), n - 2.0);
+        }
     }
 
     /// <summary>

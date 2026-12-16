@@ -14,6 +14,7 @@ public class InvalidPValueTests
     private static void AssertAllNaN(RegressionPvalue r)
     {
         Assert.True(double.IsNaN(r.PValue), "PValue");
+        Assert.True(double.IsNaN(r.Log10PValue), "Log10PValue");
         var ci = r.ConfidenceInterval();
         Assert.True(double.IsNaN(ci.Lower) && double.IsNaN(ci.Upper), "ConfidenceInterval");
         var plus = r.ConfidenceIntervalPlus();
@@ -75,6 +76,7 @@ public class InvalidPValueTests
         var r = new RegressionPvalue([(1, y), (2, y), (3, y), (4, y)]);
         Assert.Equal(0.0, r.Slope);
         Assert.True(double.IsNaN(r.PValue));
+        Assert.True(double.IsNaN(r.Log10PValue));
         Assert.Equal((0.0, 0.0), r.ConfidenceInterval());
         var plus = r.ConfidenceIntervalPlus();
         Assert.Equal(0.0, plus.StandardError);
@@ -88,6 +90,7 @@ public class InvalidPValueTests
         // Zero residual with a non-zero slope: SE = 0, t = infinity, p = 0 is the mathematically correct limit.
         var r = new RegressionPvalue([(1, 2), (2, 4), (3, 6), (4, 8)]);
         Assert.Equal(0.0, r.PValue);
+        Assert.True(double.IsNegativeInfinity(r.Log10PValue));
         Assert.Equal((2.0, 2.0), r.ConfidenceInterval());
         Assert.Equal((2.0, 2.0, 2.0, 0.0, 0.0), r.ConfidenceIntervalPlus());
         Assert.EndsWith(" PValue: 0", r.ToString());
@@ -96,9 +99,12 @@ public class InvalidPValueTests
     [Fact]
     public void PerfectFitWithRounding_IsValid_PValueZero()
     {
-        // SE ~ 7e-16 from rounding; t is huge but finite, p underflows to 0.
+        // These decimals are an exact line in double (SE is 0), so this is the perfect-fit limit:
+        // PValue is 0 and Log10PValue is −∞, not a finite underflow.
         var r = new RegressionPvalue([(0.1, 0.2), (0.2, 0.4), (0.3, 0.6), (0.4, 0.8), (0.5, 1.0)]);
         Assert.Equal(0.0, r.PValue);
+        Assert.Equal(0.0, r.SlopeStandardError);
+        Assert.True(double.IsNegativeInfinity(r.Log10PValue));
     }
 
     [Theory]
@@ -144,5 +150,6 @@ public class InvalidPValueTests
         var r = new RegressionPvalue([(1, 1), (2, 3), (3, 3), (4, 1)]);
         Assert.Equal(0.0, r.Slope, 12);
         Assert.Equal(1.0, r.PValue, 12);
+        Assert.Equal(0.0, r.Log10PValue);
     }
 }

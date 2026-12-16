@@ -5,6 +5,13 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Added
+- `RegressionPvalue.Log10PValue`: base-10 logarithm of the two-tailed slope p-value
+  (Student t, n − 2). Equals `Math.Log10(PValue)` when that p-value is representable.
+  When `PValue` underflows to 0 (below about 1e-308) the logarithm is computed from the
+  log of the regularized incomplete beta and stays finite. NaN in the same invalid cases
+  as `PValue`. A perfect fit with a non-zero slope returns negative infinity.
+
 ## [1.8.0] - 2026-12-12
 
 Minor version (semantic versioning): adds new public API (`ResidualStandardError`, `RootMeanSquareError`,

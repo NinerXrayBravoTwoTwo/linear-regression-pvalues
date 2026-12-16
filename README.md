@@ -14,7 +14,8 @@ NuGet package: [`LinearRegression.Pvalues`](https://www.nuget.org/packages/Linea
   (`Dec`) and whole regressions merged without storing the data.
 - **Descriptive statistics** — N, sums, min/max, means, standard deviation and variance (n − 1; population (N) versions available).
 - **Fit** — slope, y-intercept, Pearson correlation, R².
-- **Inference** (`RegressionPvalue`) — slope p-value (Student t, n − 2 degrees of freedom), confidence
+- **Inference** (`RegressionPvalue`) — slope p-value and its base-10 logarithm
+  (`Log10PValue` stays finite when the p-value underflows; Student t, n − 2 degrees of freedom), confidence
   interval at any level, standard error, intercept inference, a mean-response band around the fitted
   line (`MeanResponseInterval`) and a prediction interval for a new observation, margin of error for the mean of x or y.
 - **Curve fits** — exponential (y = b·e^(mx)), power (y = b·x^m) and logarithmic (y = b + m·ln x), or your own
@@ -75,6 +76,7 @@ var data = new List<(double x, double y)> { (1, 2), (2, 3), (3, 5), (4, 4), (5, 
 var pr = new RegressionPvalue(data);
 
 double p = pr.PValue;                                  // two-tailed p-value for slope != 0 (needs n >= 3)
+double log10p = pr.Log10PValue;                        // log10(p); finite when p underflows below ~1e-308
 var (lower, upper) = pr.ConfidenceInterval();          // 95% CI for the slope
 var plus = pr.ConfidenceIntervalPlus(0.90);            // (Lower, Upper, Slope, StandardError, PValue)
 var band = pr.MeanResponseInterval(3.0);               // 95% band for the fitted mean at x
@@ -199,6 +201,7 @@ arguments are methods.
 | `DataPoints`, `IdPoints` | properties | `IEnumerable<...>`; use `.ElementAt(i)`. `Add`/`Dec` keep these aligned with the running sums (and with each other when ids are in use). `Add(id, x, y)` / `Dec(id, x, y)` when you want to attach or match an id |
 | `DataPointsCount()` | method | |
 | `PValue` | property | two-tailed t-test of slope ≠ 0, in [0, 1]; cached after first read; **NaN when invalid**: n < 3, any NaN or ±∞ point, no variation in x, or no variation in y. Never 1 or ∞ as a stand-in, never throws. A perfect fit with non-zero slope gives 0 |
+| `Log10PValue` | property | log10 of `PValue`. Equals `Math.Log10(PValue)` when that p-value is representable. When `PValue` underflows to 0 (below about 1e-308) this stays finite. **NaN in the same invalid cases as `PValue`**. A perfect fit with a non-zero slope gives −∞ |
 | `ConfidenceInterval(double confidenceLevel = 0.95)` | method | `(Lower, Upper)` for the slope; NaN in the same invalid cases as `PValue` (except constant y, which gives `(0, 0)`) or when the level is outside (0, 1) |
 | `ConfidenceIntervalPlus(double confidenceLevel = 0.95)` | method | `(Lower, Upper, Slope, StandardError, PValue)`; all NaN when the slope test is invalid |
 | `SlopeStandardError` | property | SE of the slope, √(s²/Sxx) (Excel `LINEST` row 2, col 1); equals `ConfidenceIntervalPlus().StandardError`; linearized slope for curve fits; NaN when n < 3, any NaN or ±∞ point, or no variation in x; 0 for a perfect fit |
