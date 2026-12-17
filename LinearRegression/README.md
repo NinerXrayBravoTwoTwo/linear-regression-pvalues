@@ -325,6 +325,11 @@ Non-finite numbers become JSON `null`. Slope tests use the linearized slope.
 | `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
+- **Version 2.1.0:  December 17, 2026** (new API, no breaking changes):
+- New `SlopeComparisons`: compare linearized slopes across two or more fits that share a curve, including sums-only fits. Pairwise or overall variance pooling, `Log10PValue`, a confidence interval, and optional Holm, Benjamini-Hochberg or Benjamini-Yekutieli adjustment, plus an ANCOVA homogeneity-of-slopes F test.
+- `OutOfDomainPoints.Drop` omits a point whose transformed x or y is not finite, instead of counting it and poisoning the fit. `ExcludedPointCount` is how many were omitted. `Include` stays the default.
+- Named `CurveTransform` matching: built-in curves match by kind, and custom curves match by a shared non-empty name.
+- `StackedRegression` fits a curve at each Z level. The shared grid, fitted curve and bands are in original units. JSON gains optional `curve`, `curveName` and per-level `excludedPointCount`. `schemaVersion` stays 1; a document without those fields is linear with no points excluded.
 - **Version 2.0.0:  December 16, 2026** (major version: drops `net8.0`):
 - The package targets `net10.0` only. Microsoft ended support for .NET 8 and .NET 9 on November 10, 2026. A project that targets .NET 8 can no longer use this package; stay on 1.8.0 for `net8.0`.
 - New `RegressionPvalue.FromSums` and `FromCenteredSums`: a fit from summary statistics with no stored points. Raw sums, or centred moments when x or y are far from zero. JSON `schemaVersion` stays 1; a sums-only fit does not round-trip through `ToJson`.
