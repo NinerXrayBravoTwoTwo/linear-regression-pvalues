@@ -18,7 +18,9 @@
         /// Initializes a new instance of the <see cref="RegressionQValue"/> class from a list of (x, y) points.
         /// </summary>
         /// <param name="dataPoints">A list of tuples representing the data points for regression analysis.</param>
-        public RegressionQValue(List<(double x, double y)> dataPoints) : base(dataPoints)
+        /// <param name="outOfDomain">What to do with a non-finite transformed point. The default keeps it.</param>
+        public RegressionQValue(List<(double x, double y)> dataPoints,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include) : base(dataPoints, outOfDomain)
         {
         }
 
@@ -26,7 +28,9 @@
         /// Initializes a new instance of the <see cref="RegressionQValue"/> class with the specified data points including IDs.
         /// </summary>
         /// <param name="dataPoints">A list of tuples with an ID, X value, and Y value.</param>
-        public RegressionQValue(List<(string id, double x, double y)> dataPoints) : base(dataPoints)
+        /// <param name="outOfDomain">What to do with a non-finite transformed point. The default keeps it.</param>
+        public RegressionQValue(List<(string id, double x, double y)> dataPoints,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include) : base(dataPoints, outOfDomain)
         {
         }
 
@@ -36,7 +40,9 @@
         /// <param name="xs">The x values.</param>
         /// <param name="ys">The y values, the same length as <paramref name="xs"/>.</param>
         /// <exception cref="ArgumentException"><paramref name="xs"/> and <paramref name="ys"/> differ in length.</exception>
-        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys) : base(xs, ys)
+        /// <param name="outOfDomain">What to do with a non-finite transformed point. The default keeps it.</param>
+        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include) : base(xs, ys, outOfDomain)
         {
         }
 
@@ -47,29 +53,37 @@
         /// <param name="xs">The x values.</param>
         /// <param name="ys">The y values.</param>
         /// <exception cref="ArgumentException">The three spans differ in length.</exception>
-        public RegressionQValue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)
-            : base(ids, xs, ys)
+        /// <param name="outOfDomain">What to do with a non-finite transformed point. The default keeps it.</param>
+        public RegressionQValue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(ids, xs, ys, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an empty instance that fits <paramref name="curve" />. Like
-        ///     <see cref="RegressionPvalue(CurveFit)" />, it has no stored points, so the tests are NaN until
+        ///     <see cref="RegressionPvalue(CurveFit, OutOfDomainPoints)" />, it has no stored points, so the tests are NaN until
         ///     points are added. <see cref="Regression.Add(double, double)" /> takes raw x, y and applies the transform.
         /// </summary>
         /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
         ///     or undefined.</exception>
-        public RegressionQValue(CurveFit curve) : base(curve)
+        /// <param name="outOfDomain">What later <see cref="Regression.Add(double, double)" /> calls do with a
+        ///     non-finite transformed point. The default keeps it.</param>
+        public RegressionQValue(CurveFit curve, OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(curve, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an empty instance that applies <paramref name="transform" />. See
-        ///     <see cref="RegressionQValue(CurveFit)" />.
+        ///     <see cref="RegressionQValue(CurveFit, OutOfDomainPoints)" />.
         /// </summary>
         /// <param name="transform">The transforms to apply (built-in or custom).</param>
-        public RegressionQValue(CurveTransform transform) : base(transform)
+        /// <param name="outOfDomain">What later <see cref="Regression.Add(double, double)" /> calls do with a
+        ///     non-finite transformed point. The default keeps it.</param>
+        public RegressionQValue(CurveTransform transform, OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(transform, outOfDomain)
         {
         }
 
@@ -79,59 +93,67 @@
         ///     <see cref="RegressionPvalue.PValue" /> (and so <see cref="QValue(IReadOnlyList{double})" /> and
         ///     <see cref="BenjaminiHochberg" />) tests the slope of the <b>linearized</b> fit, for example m = 0
         ///     in ln y against x for an exponential fit. Same results as
-        ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit)" />.
+        ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit, OutOfDomainPoints)" />.
         /// </summary>
         /// <param name="dataPoints">Raw (x, y) pairs, in original units.</param>
         /// <param name="curve">Linear, Exponential, Power or Logarithmic. Linear gives the same results as
-        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}})" />.</param>
+        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, OutOfDomainPoints)" />.</param>
         /// <remarks>A point outside the transform's domain (ln of a value ≤ 0) becomes NaN, so the tests and
         ///     the q-value return NaN, the same as NaN in the data.</remarks>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
         ///     or undefined.</exception>
-        public RegressionQValue(List<(double x, double y)> dataPoints, CurveFit curve) : base(dataPoints, curve)
+        /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+        public RegressionQValue(List<(double x, double y)> dataPoints, CurveFit curve,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include) : base(dataPoints, curve, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an instance that applies <paramref name="transform" /> to each raw (x, y) point. See
-        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit)" />.
+        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit, OutOfDomainPoints)" />.
         /// </summary>
         /// <param name="dataPoints">Raw (x, y) pairs, in original units.</param>
         /// <param name="transform">The transforms to apply (built-in or custom).</param>
-        public RegressionQValue(List<(double x, double y)> dataPoints, CurveTransform transform)
-            : base(dataPoints, transform)
+        /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+        public RegressionQValue(List<(double x, double y)> dataPoints, CurveTransform transform,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(dataPoints, transform, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an instance with ids that fits <paramref name="curve" /> to the raw (x, y) points. See
-        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit)" />.
+        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit, OutOfDomainPoints)" />.
         /// </summary>
         /// <param name="dataPoints">(id, x, y) triples, x and y in original units. Ids need not be unique.</param>
         /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
         ///     or undefined.</exception>
-        public RegressionQValue(List<(string id, double x, double y)> dataPoints, CurveFit curve)
-            : base(dataPoints, curve)
+        /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+        public RegressionQValue(List<(string id, double x, double y)> dataPoints, CurveFit curve,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(dataPoints, curve, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an instance with ids that applies <paramref name="transform" /> to each raw (x, y) point.
-        ///     See <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit)" />.
+        ///     See <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit, OutOfDomainPoints)" />.
         /// </summary>
         /// <param name="dataPoints">(id, x, y) triples, x and y in original units. Ids need not be unique.</param>
         /// <param name="transform">The transforms to apply (built-in or custom).</param>
-        public RegressionQValue(List<(string id, double x, double y)> dataPoints, CurveTransform transform)
-            : base(dataPoints, transform)
+        /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+        public RegressionQValue(List<(string id, double x, double y)> dataPoints, CurveTransform transform,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(dataPoints, transform, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an instance that fits <paramref name="curve" /> to the raw points
         ///     (<paramref name="xs" />[i], <paramref name="ys" />[i]). Same results as
-        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit)" /> and as
-        ///     <see cref="RegressionPvalue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit)" />.
+        ///     <see cref="RegressionQValue(List{ValueTuple{double, double}}, CurveFit, OutOfDomainPoints)" /> and as
+        ///     <see cref="RegressionPvalue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit, OutOfDomainPoints)" />.
         ///     The q-value tests the slope of the linearized fit.
         /// </summary>
         /// <param name="xs">The raw x values.</param>
@@ -140,28 +162,32 @@
         /// <exception cref="ArgumentException"><paramref name="xs" /> and <paramref name="ys" /> differ in length.</exception>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
         ///     or undefined.</exception>
-        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve)
-            : base(xs, ys, curve)
+        /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(xs, ys, curve, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an instance that applies <paramref name="transform" /> to each raw point
         ///     (<paramref name="xs" />[i], <paramref name="ys" />[i]). See
-        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit)" />.
+        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit, OutOfDomainPoints)" />.
         /// </summary>
         /// <param name="xs">The raw x values.</param>
         /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
         /// <param name="transform">The transforms to apply (built-in or custom).</param>
         /// <exception cref="ArgumentException"><paramref name="xs" /> and <paramref name="ys" /> differ in length.</exception>
-        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveTransform transform)
-            : base(xs, ys, transform)
+        /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+        public RegressionQValue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveTransform transform,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(xs, ys, transform, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an instance with ids that fits <paramref name="curve" /> to the raw points. See
-        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit)" />.
+        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit, OutOfDomainPoints)" />.
         /// </summary>
         /// <param name="ids">One id per point. Ids need not be unique.</param>
         /// <param name="xs">The raw x values, the same length as <paramref name="ids" />.</param>
@@ -170,22 +196,26 @@
         /// <exception cref="ArgumentException">The three spans differ in length.</exception>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
         ///     or undefined.</exception>
-        public RegressionQValue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve)
-            : base(ids, xs, ys, curve)
+        /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+        public RegressionQValue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve,
+            OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(ids, xs, ys, curve, outOfDomain)
         {
         }
 
         /// <summary>
         ///     Initialize an instance with ids that applies <paramref name="transform" /> to each raw point. See
-        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit)" />.
+        ///     <see cref="RegressionQValue(ReadOnlySpan{double}, ReadOnlySpan{double}, CurveFit, OutOfDomainPoints)" />.
         /// </summary>
         /// <param name="ids">One id per point. Ids need not be unique.</param>
         /// <param name="xs">The raw x values, the same length as <paramref name="ids" />.</param>
         /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
         /// <param name="transform">The transforms to apply (built-in or custom).</param>
+        /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
         /// <exception cref="ArgumentException">The three spans differ in length.</exception>
         public RegressionQValue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys,
-            CurveTransform transform) : base(ids, xs, ys, transform)
+            CurveTransform transform, OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+            : base(ids, xs, ys, transform, outOfDomain)
         {
         }
 

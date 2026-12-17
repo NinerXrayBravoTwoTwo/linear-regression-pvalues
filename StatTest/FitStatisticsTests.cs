@@ -155,8 +155,8 @@ public class FitStatisticsTests
         var levels = doc.RootElement.GetProperty("levels");
 
         var names = levels[0].EnumerateObject().Select(p => p.Name).ToArray();
-        Assert.Equal(["residualStandardError", "rootMeanSquareError", "adjustedRSquared"], names[^3..]);
-        Assert.Equal("points", names[^4]);
+        Assert.Equal(["residualStandardError", "rootMeanSquareError", "adjustedRSquared", "excludedPointCount"], names[^4..]);
+        Assert.Equal("points", names[^5]);
 
         Assert.Equal(0.8944271909999157, levels[0].GetProperty("residualStandardError").GetDouble(), Tol);
         Assert.Equal(0.6928203230275508, levels[0].GetProperty("rootMeanSquareError").GetDouble(), Tol);

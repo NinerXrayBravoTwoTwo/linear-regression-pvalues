@@ -2,8 +2,10 @@ namespace LinearRegression;
 
 /// <summary>
 ///     One dataset in a stacked regression: a Z level, an optional label, and the (x, y) points
-///     to fit. The fit itself is ordinary bivariate linear regression
-///     (<see cref="RegressionPvalue" />). Curve fits are not applied in schema version 1.
+///     to fit. The fit itself is a <see cref="RegressionPvalue" />. Pass a curve to
+///     <see cref="StackedRegression.Fit(IEnumerable{StackedLevelInput}, double, int, StackedAxes?, CurveFit, OutOfDomainPoints)" />
+///     when the level should be an exponential, power, logarithmic or custom curve; the default is a
+///     straight line, and existing linear JSON still reads.
 ///     To pair the same subject across levels (displacement vectors), use
 ///     <see cref="WithIds" />, which takes <c>(id, x, y)</c> points. The (x, y)-only constructor leaves
 ///     <see cref="IdentifiedPoints" /> null, and the result has no displacements.
@@ -14,7 +16,7 @@ public readonly record struct StackedLevelInput
     ///     A level without point ids. The result will not include displacements involving this level.
     /// </summary>
     /// <param name="z">The level on the stacking axis. Must be finite and distinct from every other
-    ///     level in the same call to <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?)" />.</param>
+    ///     level in the same call to <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?, CurveFit, OutOfDomainPoints)" />.</param>
     /// <param name="label">An optional name for the level. May be null.</param>
     /// <param name="points">The (x, y) pairs for this level. Must not be null; an empty sequence or
     ///     degenerate data yields NaN fit fields rather than an exception.</param>
@@ -73,9 +75,10 @@ public static partial class StackedRegression
     public const int DefaultGridCount = 50;
 
     /// <summary>
-    ///     Fit one linear regression per level and evaluate each line on a shared grid of
+    ///     Fit one regression per level and evaluate each curve on a shared grid of
     ///     <paramref name="gridCount" /> evenly spaced x values covering the union of the levels'
-    ///     finite x-ranges.
+    ///     finite x-ranges. The grid and the drawn curve are in original (x, y) units. Slope comparisons
+    ///     use the linearized slope.
     /// </summary>
     /// <param name="levels">The datasets to fit, one per Z level.</param>
     /// <param name="confidenceLevel">Confidence level for slope, intercept and mean-response
@@ -86,25 +89,59 @@ public static partial class StackedRegression
     ///     <see cref="DefaultGridCount" />).</param>
     /// <param name="axes">Optional labels and units for x, y and z. Metadata only; does not change the fit.
     ///     Null (default) leaves every axis field null.</param>
+    /// <param name="curve">Curve fitted at every level. <see cref="CurveFit.Linear" /> is the default and
+    ///     matches a call that does not pass a curve. <see cref="CurveFit.Custom" /> is rejected; pass a
+    ///     <see cref="CurveTransform" /> to the overload that takes one.</param>
+    /// <param name="outOfDomain">What to do with a point outside the curve's domain.
+    ///     <see cref="OutOfDomainPoints.Include" /> (default) keeps it and lets it poison that level.
+    ///     <see cref="OutOfDomainPoints.Drop" /> omits it and records
+    ///     <see cref="StackedLevelFit.ExcludedPointCount" />.</param>
     /// <returns>An immutable result with levels sorted by increasing Z.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="levels" /> is null, or a level's
     ///     <see cref="StackedLevelInput.Points" /> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="levels" /> is empty, two levels share
     ///     the same Z, a Z is not finite, or <paramref name="gridCount" /> is less than 2.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
+    ///     or not a defined value.</exception>
     public static StackedRegressionResult Fit(
         IEnumerable<StackedLevelInput> levels,
         double confidenceLevel = 0.95,
         int gridCount = DefaultGridCount,
-        StackedAxes? axes = null)
+        StackedAxes? axes = null,
+        CurveFit curve = CurveFit.Linear,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        => Fit(levels, CurveTransform.For(curve), confidenceLevel, gridCount, axes, outOfDomain);
+
+    /// <summary>
+    ///     Fit one curve per level, using a caller-supplied transform (built-in or custom), and evaluate
+    ///     each curve on a generated shared grid. See
+    ///     <see cref="Fit(IEnumerable{StackedLevelInput}, double, int, StackedAxes?, CurveFit, OutOfDomainPoints)" />.
+    /// </summary>
+    /// <param name="levels">The datasets to fit, one per Z level. Points are raw (x, y).</param>
+    /// <param name="transform">The transform applied to every level. All levels share it, so their linearized
+    ///     slopes are comparable.</param>
+    /// <param name="confidenceLevel">Confidence level for the intervals (default 0.95).</param>
+    /// <param name="gridCount">Number of shared grid points, at least 2.</param>
+    /// <param name="axes">Optional axis labels and units.</param>
+    /// <param name="outOfDomain">Whether a non-finite transformed point is kept or dropped.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="levels" /> or <paramref name="transform" /> is null.</exception>
+    public static StackedRegressionResult Fit(
+        IEnumerable<StackedLevelInput> levels,
+        CurveTransform transform,
+        double confidenceLevel = 0.95,
+        int gridCount = DefaultGridCount,
+        StackedAxes? axes = null,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
     {
         ArgumentNullException.ThrowIfNull(levels);
+        ArgumentNullException.ThrowIfNull(transform);
         if (gridCount < 2)
             throw new ArgumentException("gridCount must be at least 2.", nameof(gridCount));
 
-        var fitted = FitLevels(levels, confidenceLevel);
+        var fitted = FitLevels(levels, confidenceLevel, transform, outOfDomain);
         var (xMin, xMax) = UnionXRange(fitted);
         var grid = BuildGrid(xMin, xMax, gridCount);
-        return BuildResult(fitted, grid, confidenceLevel, axes);
+        return BuildResult(fitted, grid, confidenceLevel, axes, transform);
     }
 
     /// <summary>
@@ -115,30 +152,63 @@ public static partial class StackedRegression
     /// <param name="xGrid">The shared x values, in the order the consumer will mesh them. Must
     ///     contain at least one point.</param>
     /// <param name="confidenceLevel">Confidence level for the intervals (default 0.95). See
-    ///     <see cref="Fit(IEnumerable{StackedLevelInput}, double, int, StackedAxes?)" />.</param>
+    ///     <see cref="Fit(IEnumerable{StackedLevelInput}, double, int, StackedAxes?, CurveFit, OutOfDomainPoints)" />.</param>
     /// <param name="axes">Optional labels and units for x, y and z. Metadata only; does not change the fit.
     ///     Null (default) leaves every axis field null.</param>
+    /// <param name="curve">Curve fitted at every level. Default <see cref="CurveFit.Linear" />.</param>
+    /// <param name="outOfDomain">Whether a point outside the curve's domain is kept or dropped.</param>
     /// <returns>An immutable result with levels sorted by increasing Z.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="levels" /> or
     ///     <paramref name="xGrid" /> is null, or a level's points are null.</exception>
     /// <exception cref="ArgumentException"><paramref name="levels" /> is empty, two levels share
     ///     the same Z, a Z is not finite, or <paramref name="xGrid" /> is empty.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
+    ///     or not a defined value.</exception>
     public static StackedRegressionResult Fit(
         IEnumerable<StackedLevelInput> levels,
         IReadOnlyList<double> xGrid,
         double confidenceLevel = 0.95,
-        StackedAxes? axes = null)
+        StackedAxes? axes = null,
+        CurveFit curve = CurveFit.Linear,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        => Fit(levels, xGrid, CurveTransform.For(curve), confidenceLevel, axes, outOfDomain);
+
+    /// <summary>
+    ///     Fit one curve per level on a caller-supplied shared x-grid (original x units). A grid x outside
+    ///     the transform's domain (for example x ≤ 0 for a logarithmic fit) evaluates to NaN rather than
+    ///     throwing.
+    /// </summary>
+    /// <param name="levels">The datasets to fit.</param>
+    /// <param name="xGrid">Shared x values in original units. Copied.</param>
+    /// <param name="transform">The transform applied to every level.</param>
+    /// <param name="confidenceLevel">Confidence level for the intervals (default 0.95).</param>
+    /// <param name="axes">Optional axis labels and units.</param>
+    /// <param name="outOfDomain">Whether a non-finite transformed point is kept or dropped.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="levels" />, <paramref name="xGrid" /> or
+    ///     <paramref name="transform" /> is null.</exception>
+    public static StackedRegressionResult Fit(
+        IEnumerable<StackedLevelInput> levels,
+        IReadOnlyList<double> xGrid,
+        CurveTransform transform,
+        double confidenceLevel = 0.95,
+        StackedAxes? axes = null,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
     {
         ArgumentNullException.ThrowIfNull(levels);
         ArgumentNullException.ThrowIfNull(xGrid);
+        ArgumentNullException.ThrowIfNull(transform);
         if (xGrid.Count == 0)
             throw new ArgumentException("xGrid must contain at least one point.", nameof(xGrid));
 
-        var fitted = FitLevels(levels, confidenceLevel);
-        return BuildResult(fitted, [.. xGrid], confidenceLevel, axes);
+        var fitted = FitLevels(levels, confidenceLevel, transform, outOfDomain);
+        return BuildResult(fitted, [.. xGrid], confidenceLevel, axes, transform);
     }
 
-    private static List<FittedLevel> FitLevels(IEnumerable<StackedLevelInput> levels, double confidenceLevel)
+    private static List<FittedLevel> FitLevels(
+        IEnumerable<StackedLevelInput> levels,
+        double confidenceLevel,
+        CurveTransform transform,
+        OutOfDomainPoints outOfDomain)
     {
         var seen = new HashSet<double>();
         var fitted = new List<FittedLevel>();
@@ -167,8 +237,20 @@ public static partial class StackedRegression
                 }
             }
 
-            var regression = new RegressionPvalue(level.Points.ToList());
-            fitted.Add(new FittedLevel(level.Z, level.Label, regression, confidenceLevel, identified));
+            RegressionPvalue regression = identified is not null
+                ? new RegressionPvalue(identified.Select(p => (p.Id, p.X, p.Y)).ToList(), transform, outOfDomain)
+                : new RegressionPvalue(level.Points.ToList(), transform, outOfDomain);
+
+            double? rawMin = null;
+            double? rawMax = null;
+            if (transform.Curve != CurveFit.Linear)
+            {
+                var (mn, mx) = OriginalXRange(level.Points, transform);
+                rawMin = mn;
+                rawMax = mx;
+            }
+
+            fitted.Add(new FittedLevel(level.Z, level.Label, regression, confidenceLevel, identified, rawMin, rawMax));
             index++;
         }
 
@@ -214,8 +296,27 @@ public static partial class StackedRegression
         return grid;
     }
 
+    private static (double xMin, double xMax) OriginalXRange(
+        IEnumerable<(double x, double y)> points, CurveTransform transform)
+    {
+        var xMin = double.PositiveInfinity;
+        var xMax = double.NegativeInfinity;
+        var any = false;
+        foreach (var (x, y) in points)
+        {
+            var (tx, ty) = transform.Apply(x, y);
+            if (!double.IsFinite(tx) || !double.IsFinite(ty) || !double.IsFinite(x))
+                continue;
+            any = true;
+            if (x < xMin) xMin = x;
+            if (x > xMax) xMax = x;
+        }
+
+        return any ? (xMin, xMax) : (double.NaN, double.NaN);
+    }
+
     private static StackedRegressionResult BuildResult(
-        List<FittedLevel> fitted, double[] grid, double confidenceLevel, StackedAxes? axes)
+        List<FittedLevel> fitted, double[] grid, double confidenceLevel, StackedAxes? axes, CurveTransform transform)
     {
         var levels = new StackedLevelFit[fitted.Count];
         for (var i = 0; i < fitted.Count; i++)
@@ -228,7 +329,9 @@ public static partial class StackedRegression
             comparisons)
         {
             SlopeHomogeneity = homogeneity,
-            Axes = axes ?? new StackedAxes()
+            Axes = axes ?? new StackedAxes(),
+            Curve = transform.Curve,
+            CurveName = transform.Name
         };
     }
 
@@ -262,8 +365,8 @@ public static partial class StackedRegression
                 var dy = p1.Y - p0.Y;
                 var rateX = dx / deltaZ;
                 var rateY = dy / deltaZ;
-                var s0 = from.Regression.PredictionStandardError(p0.X);
-                var s1 = to.Regression.PredictionStandardError(p1.X);
+                var s0 = from.Regression.PredictionStandardErrorInOriginalUnits(p0.X);
+                var s1 = to.Regression.PredictionStandardErrorInOriginalUnits(p1.X);
                 var sd = double.IsFinite(s0) && double.IsFinite(s1) && deltaZ != 0
                     ? Math.Sqrt(s0 * s0 + s1 * s1) / deltaZ
                     : double.NaN;
@@ -295,26 +398,44 @@ public static partial class StackedRegression
     {
         public FittedLevel(
             double z, string? label, RegressionPvalue regression, double confidenceLevel,
-            IReadOnlyList<(string Id, double X, double Y)>? identifiedPoints)
+            IReadOnlyList<(string Id, double X, double Y)>? identifiedPoints,
+            double? originalXMin = null, double? originalXMax = null)
         {
             Z = z;
             Label = label;
             Regression = regression;
             ConfidenceLevel = confidenceLevel;
             IdentifiedPoints = identifiedPoints;
-            var n = regression.N;
-            var minX = regression.MinX;
-            var maxX = regression.MaxX;
-            // Empty instances use MaxValue/MinValue sentinels; do not export those as a data range.
-            if (n > 0 && double.IsFinite(minX) && double.IsFinite(maxX) && minX <= maxX)
+            if (originalXMin is double rawMin && originalXMax is double rawMax)
             {
-                XMin = minX;
-                XMax = maxX;
+                // Curve fits report the observed range in original x, not the transformed coordinate.
+                if (double.IsFinite(rawMin) && double.IsFinite(rawMax) && rawMin <= rawMax)
+                {
+                    XMin = rawMin;
+                    XMax = rawMax;
+                }
+                else
+                {
+                    XMin = double.NaN;
+                    XMax = double.NaN;
+                }
             }
             else
             {
-                XMin = double.NaN;
-                XMax = double.NaN;
+                var n = regression.N;
+                var minX = regression.MinX;
+                var maxX = regression.MaxX;
+                // Empty instances use MaxValue/MinValue sentinels; do not export those as a data range.
+                if (n > 0 && double.IsFinite(minX) && double.IsFinite(maxX) && minX <= maxX)
+                {
+                    XMin = minX;
+                    XMax = maxX;
+                }
+                else
+                {
+                    XMin = double.NaN;
+                    XMax = double.NaN;
+                }
             }
         }
 
@@ -332,14 +453,27 @@ public static partial class StackedRegression
             var (slopeLo, slopeHi) = r.ConfidenceInterval(ConfidenceLevel);
             var (interceptLo, interceptHi) = r.InterceptConfidenceInterval(ConfidenceLevel);
             var line = new StackedLinePoint[grid.Length];
+            var linear = r.Curve == CurveFit.Linear;
             for (var i = 0; i < grid.Length; i++)
             {
                 var x = grid[i];
-                var yHat = double.IsFinite(x) && double.IsFinite(r.Slope) && double.IsFinite(r.YIntercept)
-                    ? r.YIntercept + r.Slope * x
-                    : double.NaN;
-                var (_, meanLo, meanHi) = r.MeanResponseInterval(x, ConfidenceLevel);
-                var (_, predLo, predHi) = r.PredictionInterval(x, ConfidenceLevel);
+                double yHat, meanLo, meanHi, predLo, predHi;
+                if (linear)
+                {
+                    // Keep the historical linear evaluation (intercept + slope · x) so existing
+                    // results do not move by a centering rearrangement.
+                    yHat = double.IsFinite(x) && double.IsFinite(r.Slope) && double.IsFinite(r.YIntercept)
+                        ? r.YIntercept + r.Slope * x
+                        : double.NaN;
+                    (_, meanLo, meanHi) = r.MeanResponseInterval(x, ConfidenceLevel);
+                    (_, predLo, predHi) = r.PredictionInterval(x, ConfidenceLevel);
+                }
+                else
+                {
+                    (yHat, meanLo, meanHi) = r.CurveMeanResponseInterval(x, ConfidenceLevel);
+                    (_, predLo, predHi) = r.CurvePredictionInterval(x, ConfidenceLevel);
+                }
+
                 var inRange = double.IsFinite(x) && double.IsFinite(XMin) && double.IsFinite(XMax)
                               && x >= XMin && x <= XMax;
                 line[i] = new StackedLinePoint(x, yHat, meanLo, meanHi, inRange)
@@ -369,20 +503,22 @@ public static partial class StackedRegression
                 Points = BuildObservedPoints(),
                 ResidualStandardError = r.ResidualStandardError,
                 RootMeanSquareError = r.RootMeanSquareError,
-                AdjustedRSquared = r.AdjustedRSquared
+                AdjustedRSquared = r.AdjustedRSquared,
+                ExcludedPointCount = r.ExcludedPointCount
             };
         }
 
         private StackedObservedPoint[] BuildObservedPoints()
         {
-            var residuals = Regression.Residuals();
-            var ids = IdentifiedPoints;
+            // Linear CurveResiduals() is Residuals(). A curve returns X, Y, Fit and Residual in original units.
+            var residuals = Regression.CurveResiduals();
+            var ids = Regression.IdPoints.ToArray();
             var points = new StackedObservedPoint[residuals.Count];
             for (var i = 0; i < residuals.Count; i++)
             {
                 string? id = null;
-                if (ids is not null && i < ids.Count && !string.IsNullOrEmpty(ids[i].Id))
-                    id = ids[i].Id;
+                if (i < ids.Length && !string.IsNullOrEmpty(ids[i]))
+                    id = ids[i];
                 var rp = residuals[i];
                 points[i] = new StackedObservedPoint(id, rp.X, rp.Y, rp.Fit, rp.Residual);
             }

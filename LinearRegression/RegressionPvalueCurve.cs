@@ -10,19 +10,26 @@ public partial class RegressionPvalue
     ///     takes raw x, y, applies the transform, and updates both the running sums and <see cref="DataPoints" />.
     /// </summary>
     /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
+    /// <param name="outOfDomain">What later <see cref="Add(double, double)" /> calls do with a point outside
+    ///     the transform's domain. The default keeps the point and lets it poison the fit.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
     ///     or undefined.</exception>
-    public RegressionPvalue(CurveFit curve) : this(CurveTransform.For(curve))
+    public RegressionPvalue(CurveFit curve, OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : this(CurveTransform.For(curve), outOfDomain)
     {
     }
 
     /// <summary>
     ///     Initialize an empty instance that applies <paramref name="transform" />. See
-    ///     <see cref="RegressionPvalue(CurveFit)" />.
+    ///     <see cref="RegressionPvalue(CurveFit, OutOfDomainPoints)" />.
     /// </summary>
     /// <param name="transform">The transforms to apply (built-in or custom).</param>
-    public RegressionPvalue(CurveTransform transform) : base(transform)
+    /// <param name="outOfDomain">What later <see cref="Add(double, double)" /> calls do with a non-finite
+    ///     transformed point. The default keeps it.</param>
+    public RegressionPvalue(CurveTransform transform, OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : base(transform)
     {
+        SetOutOfDomain(outOfDomain);
     }
 
     /// <summary>
@@ -32,51 +39,71 @@ public partial class RegressionPvalue
     /// </summary>
     /// <param name="dataPoints">Raw (x, y) pairs, in original units.</param>
     /// <param name="curve">Linear, Exponential, Power or Logarithmic. Linear gives the same results as
-    ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}})" />.</param>
+    ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}}, OutOfDomainPoints)" />.</param>
     /// <remarks>A point outside the transform's domain (ln of a value ≤ 0) becomes NaN, so the tests return NaN,
-    ///     the same as NaN in the data.</remarks>
+    ///     the same as NaN in the data, unless <paramref name="outOfDomain"/> is
+    ///     <see cref="OutOfDomainPoints.Drop"/>, which omits that point and counts it in
+    ///     <see cref="ExcludedPointCount"/>.</remarks>
+    /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
     ///     or undefined.</exception>
-    public RegressionPvalue(List<(double x, double y)> dataPoints, CurveFit curve)
-        : this(dataPoints, CurveTransform.For(curve))
+    /// <exception cref="ArgumentNullException"><paramref name="dataPoints"/> is null.</exception>
+    public RegressionPvalue(List<(double x, double y)> dataPoints, CurveFit curve,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : this(dataPoints, CurveTransform.For(curve), outOfDomain)
     {
     }
 
     /// <summary>
     ///     Initialize an instance that applies <paramref name="transform" /> to each raw (x, y) point. See
-    ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit)" />.
+    ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit, OutOfDomainPoints)" />.
     /// </summary>
     /// <param name="dataPoints">Raw (x, y) pairs, in original units.</param>
     /// <param name="transform">The transforms to apply (built-in or custom).</param>
-    public RegressionPvalue(List<(double x, double y)> dataPoints, CurveTransform transform) : base(transform)
+    /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="dataPoints"/> is null.</exception>
+    public RegressionPvalue(List<(double x, double y)> dataPoints, CurveTransform transform,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include) : base(transform)
     {
+        ArgumentNullException.ThrowIfNull(dataPoints);
+        SetOutOfDomain(outOfDomain);
         foreach (var (x, y) in dataPoints) Add(x, y); // Add applies the transform and stores the linearized point
     }
 
     /// <summary>
     ///     Initialize an instance with ids that fits <paramref name="curve" /> to the raw (x, y) points. See
-    ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit)" />.
+    ///     <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit, OutOfDomainPoints)" />.
     /// </summary>
     /// <param name="dataPoints">(id, x, y) triples, x and y in original units. Ids need not be unique.</param>
     /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
+    /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.
+    ///     A dropped point's id is omitted with it, so <see cref="IdPoints"/> stays aligned with
+    ///     <see cref="DataPoints"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
     ///     or undefined.</exception>
-    public RegressionPvalue(List<(string id, double x, double y)> dataPoints, CurveFit curve)
-        : this(dataPoints, CurveTransform.For(curve))
+    /// <exception cref="ArgumentNullException"><paramref name="dataPoints"/> is null.</exception>
+    public RegressionPvalue(List<(string id, double x, double y)> dataPoints, CurveFit curve,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : this(dataPoints, CurveTransform.For(curve), outOfDomain)
     {
     }
 
     /// <summary>
     ///     Initialize an instance with ids that applies <paramref name="transform" /> to each raw (x, y) point.
-    ///     See <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit)" />.
+    ///     See <see cref="RegressionPvalue(List{ValueTuple{double, double}}, CurveFit, OutOfDomainPoints)" />.
     /// </summary>
     /// <param name="dataPoints">(id, x, y) triples, x and y in original units. Ids need not be unique.</param>
     /// <param name="transform">The transforms to apply (built-in or custom).</param>
-    public RegressionPvalue(List<(string id, double x, double y)> dataPoints, CurveTransform transform)
-        : this(dataPoints.Select(p => (p.x, p.y)).ToList(), transform)
+    /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="dataPoints"/> is null.</exception>
+    public RegressionPvalue(List<(string id, double x, double y)> dataPoints, CurveTransform transform,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : base(transform)
     {
-        _idPoints.Clear();
-        _idPoints.AddRange(dataPoints.Select(p => p.id));
+        ArgumentNullException.ThrowIfNull(dataPoints);
+        SetOutOfDomain(outOfDomain);
+        foreach (var (id, x, y) in dataPoints)
+            AddWithId(id, x, y);
     }
 
     /// <summary>
@@ -116,6 +143,62 @@ public partial class RegressionPvalue
     /// </remarks>
     public (double Fit, double Lower, double Upper) CurvePredictionInterval(double x, double confidenceLevel = 0.95) =>
         BackTransform(PredictionInterval(Transform.X(x), confidenceLevel));
+
+    /// <summary>
+    ///     Prediction standard error at a raw x, in original y units.
+    ///     <see cref="CurveFit.Linear" /> returns <see cref="PredictionStandardError" /> unchanged.
+    ///     Exponential and power scale the linearized SE by the fitted y (the derivative of exp).
+    ///     Logarithmic uses the linearized SE directly, evaluated at ln x. A custom inverse is scaled
+    ///     by a numerical derivative at the fitted transformed y, or returned unchanged when that inverse
+    ///     is the identity. NaN when the linearized SE is NaN, the inverse is missing, or the derivative
+    ///     is not finite.
+    /// </summary>
+    internal double PredictionStandardErrorInOriginalUnits(double rawX)
+    {
+        if (Transform.IsIdentity)
+            return PredictionStandardError(rawX);
+
+        var xPrime = Transform.X(rawX);
+        var se = PredictionStandardError(xPrime);
+        if (!double.IsFinite(se))
+            return double.NaN;
+        if (se == 0.0)
+            return 0.0;
+
+        switch (Curve)
+        {
+            case CurveFit.Logarithmic:
+                return se;
+            case CurveFit.Exponential:
+            case CurveFit.Power:
+                var yHat = PredictY(rawX);
+                return double.IsFinite(yHat) ? Math.Abs(yHat) * se : double.NaN;
+            default:
+                return ScaleByInverseDerivative(se, xPrime);
+        }
+    }
+
+    private double ScaleByInverseDerivative(double se, double xPrime)
+    {
+        var inverse = Transform.InverseY;
+        if (inverse is null)
+            return double.NaN;
+
+        var (yPrime, _, _) = MeanResponseInterval(xPrime);
+        if (!double.IsFinite(yPrime))
+            return double.NaN;
+
+        var h = Math.Max(1e-8, Math.Abs(yPrime) * 1e-6);
+        var plus = inverse(yPrime + h);
+        var minus = inverse(yPrime - h);
+        if (plus == yPrime + h && minus == yPrime - h)
+            return se;
+        if (!double.IsFinite(plus) || !double.IsFinite(minus))
+            return double.NaN;
+
+        var deriv = (plus - minus) / (2.0 * h);
+        return double.IsFinite(deriv) ? Math.Abs(deriv) * se : double.NaN;
+    }
 
     private (double Fit, double Lower, double Upper) BackTransform((double Fit, double Lower, double Upper) linear)
     {

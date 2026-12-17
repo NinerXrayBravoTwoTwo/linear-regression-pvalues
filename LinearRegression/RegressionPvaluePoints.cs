@@ -18,6 +18,12 @@ public partial class RegressionPvalue
     public override void Add(double x, double y)
     {
         ThrowIfSumsOnly();
+        if (IsOutOfDomain(x, y))
+        {
+            ExcludedPointCount++;
+            return;
+        }
+
         var stored = StoredForm(x, y);
         base.Add(x, y);
         _dataPoints.Add(stored);
@@ -39,6 +45,13 @@ public partial class RegressionPvalue
     /// <param name="y">Y value of data (raw, when a curve is in use).</param>
     public void Add(string id, double x, double y)
     {
+        ThrowIfSumsOnly();
+        if (IsOutOfDomain(x, y))
+        {
+            ExcludedPointCount++;
+            return;
+        }
+
         if (_idPoints.Count == 0 && _dataPoints.Count > 0)
             for (var i = 0; i < _dataPoints.Count; i++)
                 _idPoints.Add("");
@@ -47,6 +60,39 @@ public partial class RegressionPvalue
             _idPoints.Add(id ?? "");
         else
             _idPoints[^1] = id ?? "";
+    }
+
+    /// <summary>
+    ///     Constructor path for an (id, x, y) point. A null id is stored as null (the list constructors
+    ///     always did). A dropped point contributes neither a coordinate nor an id.
+    /// </summary>
+    private void AddWithId(string? id, double x, double y)
+    {
+        if (IsOutOfDomain(x, y))
+        {
+            ExcludedPointCount++;
+            return;
+        }
+
+        var hadIds = _idPoints.Count > 0;
+        var hadPoints = _dataPoints.Count > 0;
+        if (!hadIds && hadPoints)
+            for (var i = 0; i < _dataPoints.Count; i++)
+                _idPoints.Add("");
+
+        Add(x, y);
+        if (!hadIds && !hadPoints)
+            _idPoints.Add(id!);
+        else
+            _idPoints[^1] = id!;
+    }
+
+    private bool IsOutOfDomain(double x, double y)
+    {
+        if (_outOfDomain != OutOfDomainPoints.Drop)
+            return false;
+        var (tx, ty) = StoredForm(x, y);
+        return !double.IsFinite(tx) || !double.IsFinite(ty);
     }
 
     /// <summary>

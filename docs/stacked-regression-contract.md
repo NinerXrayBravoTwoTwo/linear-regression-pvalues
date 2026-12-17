@@ -7,8 +7,11 @@ between consecutive Z levels. When points carry ids, the same file also has one 
 vector per paired subject between consecutive Z levels, plus a standard deviation of that
 point's y-rate, which a renderer can draw as an uncertainty cone.
 
-The fit is **ordinary bivariate linear regression** (`RegressionPvalue`) at each level. Curve fits
-(exponential, power, logarithmic) are not part of schema version 1.
+The fit is a `RegressionPvalue` at each level. The default is a straight line. Pass `curve` or a
+`CurveTransform` to fit an exponential, power, logarithmic or custom curve at every level. The shared
+grid and the drawn curve are in original $(x, y)$ units; slope, intercept, standard errors, p-values
+and the slope tests are the linearized fit. `schemaVersion` stays 1. A document that has no `curve`
+is linear.
 
 ## Fitting
 
@@ -31,6 +34,15 @@ var identified = StackedRegression.Fit(
 // Optional axis labels and units (metadata only), on either overload:
 var labelled = StackedRegression.Fit(levels, axes: new StackedAxes(YLabel: "CAC", YUnit: "Agatston"));
 
+// Optional curve. Points are raw (x, y). The grid and yHat are in original units.
+// OutOfDomainPoints.Drop omits a point the transform cannot accept (y <= 0 here) instead of
+// poisoning that level. ExcludedPointCount on the level is how many were omitted.
+var curved = StackedRegression.Fit(levels, curve: CurveFit.Exponential, outOfDomain: OutOfDomainPoints.Drop);
+
+// A custom transform is the overload that takes a CurveTransform (CurveFit.Custom throws):
+var named = new CurveTransform("ln-y", x: null, y: Math.Log, inverseY: Math.Exp);
+var custom = StackedRegression.Fit(levels, named);
+
 // Or pass an explicit shared grid (copied, not aliased):
 var result = StackedRegression.Fit(levels, xGrid: new[] { 0.0, 2.0, 4.0, 6.0, 8.0 });
 
@@ -47,10 +59,15 @@ var copy = StackedRegressionResult.FromJson(json);
   id within a level, `gridCount < 2`, or an empty explicit grid.
 - Ordinary bad data (fewer than 3 points, no variation in x, NaN in the points, a confidence level
   outside (0, 1)) does **not** throw. The affected numeric fields are NaN, as they are on
-  `RegressionPvalue`.
+  `RegressionPvalue`. `CurveFit.Custom` on the enum overload throws `ArgumentOutOfRangeException`;
+  pass a `CurveTransform`.
 - The default shared grid is `gridCount` evenly spaced x values covering the union of every level's
-  finite x-range (first point = the global minimum, last = the global maximum). If no level has a
-  finite x-range, `xGrid` is empty.
+  finite x-range in **original** x (first point = the global minimum, last = the global maximum).
+  For a curve, that range is the raw x of points whose transformed coordinates are both finite, so a
+  log or power fit is not gridded in $\ln x$. If no level has a finite x-range, `xGrid` is empty.
+- `OutOfDomainPoints.Include` (default) keeps a point the transform cannot accept and that level's
+  fit becomes NaN, the same as a NaN in the data. `Drop` omits it. `n` is the count that remains.
+  `excludedPointCount` is how many were omitted. Dropped points are not in `points`.
 - A confidence level outside (0, 1) is stored on the result and makes the interval fields NaN; the
   fitted line itself is unchanged.
 
@@ -58,12 +75,13 @@ var copy = StackedRegressionResult.FromJson(json);
 
 `ToJson()` writes indented camelCase JSON with a stable property order. The root object is
 `schemaVersion`, `confidenceLevel`, `xGrid`, `levels`, `displacements`, `unpairedCounts`,
-`slopeComparisons`, `slopeHomogeneity`, `axes`.
+`slopeComparisons`, `slopeHomogeneity`, `axes`, `curve`, `curveName`.
 
 `schemaVersion` is `1`, first released in 1.7.0. Fields were added during development without a bump: older
 fields are unchanged and keep their order. `FromJson` treats missing `displacements`,
 `unpairedCounts`, `slopeComparisons` and each level's `points` as empty, a missing
-`slopeHomogeneity` as all-NaN, and a missing `axes` as all-null. One caveat: a missing
+`slopeHomogeneity` as all-NaN, a missing `axes` as all-null, a missing `curve` as linear, a missing
+`curveName` as null, and a missing `excludedPointCount` as 0. One caveat: a missing
 `predictionLower` / `predictionUpper` on a line point is read as `0`, not NaN, because
 System.Text.Json supplies the default for an absent value-type property; the same applies to a
 missing `residualStandardError` / `rootMeanSquareError` / `adjustedRSquared` on a level. JSON written by this
@@ -81,8 +99,12 @@ JSON has no NaN or Infinity. **Non-finite numbers (NaN and ±∞) are written as
 All fields are ordinary doubles unless noted. Slope, intercept, standard errors, p-values, R² and
 confidence intervals are exactly the corresponding `RegressionPvalue` members at the given
 confidence level (`PValue` is the slope p-value; `YIntercept` is serialized as `intercept`).
-`n` is `Regression.N`. `yHat` is ŷ = intercept + slope · x. `meanLower` / `meanUpper` are the
-mean-response interval at that x (`MeanResponseInterval`), not the wider prediction interval.
+With a curve those members describe the **linearized** fit (for example $m$ in $\ln y = \ln b + m x$).
+`n` is `Regression.N` after any out-of-domain points were dropped. `yHat` is ŷ = intercept + slope · x
+for a linear fit, and the back-transformed `PredictY(x)` for a curve. `meanLower` / `meanUpper` are the
+mean-response interval at that x (`MeanResponseInterval`, or `CurveMeanResponseInterval` for a curve),
+not the wider prediction interval. A grid x outside the transform's domain (x ≤ 0 for a power or
+logarithmic fit) makes `yHat` and both bands null.
 `inRange` is true when that grid x lies inside this level's observed x-range `[xMin, xMax]`;
 false means an extrapolation (or an undefined range), and a renderer may fade or clip it.
 `predictionLower` / `predictionUpper` are the prediction interval for a single new observation at
@@ -364,6 +386,9 @@ K is the number of **valid** levels (slope defined: at least 3 points, all finit
 their total point count. Invalid levels are left out. Fields: `f`, `df1`, `df2`, `pValue` (upper
 tail of F). The p-value is computed as the regularized incomplete beta I(d₂/2, d₁/2) at
 d₂/(d₂ + d₁·F), which keeps tiny tail probabilities that 1 − CDF would round to 0.
+With a curve, $b_k$ is the linearized slope. `StackedRegression` always uses the pairwise pool above.
+`SlopeComparisons` is the same arithmetic for a standalone list of fits, including every pair (not
+only neighbours) and an optional overall pool $\mathrm{MSE} = \sum \mathrm{RSS}_k / (N - 2K)$.
 
 NaN (`null`) when fewer than 2 valid levels or df₂ ≤ 0. When every valid level is a perfect fit
 and the slopes differ, F is +∞ (JSON `null`) and p = 0; when the slopes are also equal, F and p are
@@ -374,6 +399,28 @@ wide (z = 2) slope 1.05, third = (1, 3), (2, 3.5), (3, 6), (4, 5), (5, 8), (6, 7
 0.9286. Pooled pair tiny5 → wide: difference 0.45, SE 0.2993047499344661, t 1.5034843252522028,
 df 6, p 0.18340772065199126. Three-level homogeneity: F 0.969708396178988, df 2 and 10,
 p 0.41217764532838763.
+
+## Curve fits
+
+`curve` is `linear`, `exponential`, `power`, `logarithmic` or `custom` (any casing on read, or the
+enum integer). `curveName` is the transform's `Name`: `Linear`, `Exponential`, `Power`,
+`Logarithmic`, the custom name, or `""` when the custom transform was unnamed. A custom transform's
+functions are not in the JSON. The evaluated `line` is, so a renderer does not need them.
+`FromJson` of `custom` restores `curve`, `curveName` and the numbers; it does not rebuild a
+`CurveTransform`.
+
+For a curve, `xMin` / `xMax` / `xGrid` / each line point's `x` are original x. `yHat`,
+`meanLower`, `meanUpper`, `predictionLower` and `predictionUpper` are original y
+(`CurveMeanResponseInterval` and `CurvePredictionInterval`). `points` uses `CurveResiduals`: `x`,
+`y`, `yHat` and `residual` in original units. `slope`, `intercept` and their standard errors,
+p-values and confidence intervals stay in the linearized space, which is also where
+`slopeComparisons` and `slopeHomogeneity` work. For a linear fit the back-transform is the identity,
+and `yHat` is still `intercept + slope · x`.
+
+A displacement is still the change in the observed raw $(x, y)$. `rateYStandardDeviation` uses the
+prediction standard error in original y: the linearized prediction SE at $f(x)$, multiplied by
+$|\hat y|$ for an exponential or power curve (the derivative of $\exp$), left as-is for a
+logarithmic curve, and scaled by a numerical derivative of a custom inverse.
 
 ## Axis metadata
 

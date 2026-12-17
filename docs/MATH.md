@@ -338,9 +338,24 @@ the exponential and power fits, $e^{\text{mean of } \ln y}$ is the median (geome
 mean, so the back-transformed mean-response band is a band for the median. A decreasing custom inverse swaps the
 bounds, and the library reorders them; a non-monotone inverse gives meaningless intervals.
 
-**Domain.** $\ln$ of a value $\le 0$ is undefined, so that transformed value is NaN (not $-\infty$). The point is
-still counted, and the affected statistics become NaN exactly as for NaN in the data (see below). Nothing throws. The
-same holds for `PredictY` or `PredictX` at a value outside the domain.
+**Domain.** $\ln$ of a value $\le 0$ is undefined, so that transformed value is NaN (not $-\infty$). By default
+(`OutOfDomainPoints.Include`) the point is still counted, and the affected statistics become NaN exactly as for NaN
+in the data (see below). Nothing throws. The same holds for `PredictY` or `PredictX` at a value outside the domain,
+and for a custom transform that returns NaN or $\pm\infty$.
+
+`OutOfDomainPoints.Drop`, passed to a `RegressionPvalue` or `RegressionQValue` constructor (and honoured by later
+`Add` calls), leaves that point out: it is not stored, not counted in $n$, and `ExcludedPointCount` increases by
+one. Immediately after construction, $n + \texttt{ExcludedPointCount}$ is the number of points that were supplied.
+`Dec` of a point that was dropped is a no-op and does not reduce the count, because the point was never stored.
+`Regression` itself has no stored points and no such option; a non-finite transform there still poisons the sums.
+
+**Naming a custom transform.** Built-in transforms expose `Name` `Linear`, `Exponential`, `Power` and
+`Logarithmic`. A custom transform built with the original constructor has `Name` `""`. The constructor that takes
+a name stores that string as given (empty or null becomes `""`; it is not trimmed). Slope comparison treats two
+transforms as the same curve when `IsCompatibleWith` is true: built-in curves match on `CurveFit`; two custom
+transforms match when both names are non-empty and ordinally equal, and otherwise only when they are the same
+object. A custom transform never matches a built-in curve, even if its name is `Exponential`. `==` remains
+reference equality.
 
 **Add and Dec.** `Add` and `Dec` take raw values and apply the transform, so removing a point re-applies the same
 mapping, as on the calculator. On `RegressionPvalue`, `Add` appends the (linearized) point to `DataPoints` and
@@ -372,6 +387,67 @@ Every p-value, standard error and interval is `double.NaN` (never 1, never ∞, 
 $n < 3$; any $x$ or $y$ is NaN or ±∞; or all $x$ are equal ($S_{xx} = 0$). A confidence level outside $(0, 1)$
 makes only the interval NaN. `Residuals()` follows the same conditions, with its own perfect-fit and leverage-1 cases (see "Residuals, leverage and Cook's distance"). If the residual is zero (perfect fit), SE is 0, the interval collapses to the
 estimate, and p is 0 for a non-zero estimate or NaN for a zero one ($t = 0/0$).
+
+## Comparing slopes
+
+`SlopeComparisons` tests the linearized slope $m$ (`CurveM`, which equals `Slope`) across $K \ge 2$ fits that
+share one curve. The arithmetic is the same one `StackedRegression` uses for adjacent levels; that type still
+reports only adjacent pairs and always pools each pair on its own, so those numbers do not change.
+`CompareSlopes(fits)` reports every pair, and `TestSlopeHomogeneity` reports only the F test.
+
+A group is valid when the slope t-test is defined ($n \ge 3$, every coordinate finite, $S_{xx} > 0$). A pair
+that includes an invalid group is NaN in every field. Invalid groups are left out of the sums below. $K$ and $N$
+in those sums are the valid groups only. Point fits and `FromSums` / `FromCenteredSums` fits both contribute
+their $n$, RSS and $S_{xx}$.
+
+**Pairwise t-test**, $H_0\colon m_i = m_j$. The reported difference is $m_j - m_i$ (the second fit minus the
+first; in a list, the higher index minus the lower index).
+
+$$
+s_p^2 = \frac{\mathrm{RSS}_i + \mathrm{RSS}_j}{n_i + n_j - 4}, \qquad
+\mathrm{SE} = \sqrt{s_p^2\left(\frac{1}{S_{xx,i}} + \frac{1}{S_{xx,j}}\right)}, \qquad
+t = \frac{m_j - m_i}{\mathrm{SE}}, \qquad \mathrm{df} = n_i + n_j - 4 .
+$$
+
+That is `SlopeVariancePooling.Pairwise`, the default. `Overall` replaces $s_p^2$ and the degrees of freedom with
+the homogeneity residual mean square and $N - 2K$, using every valid group, not only the pair:
+
+$$
+\mathrm{MSE} = \frac{\sum_k \mathrm{RSS}_k}{N - 2K}, \qquad
+\mathrm{SE} = \sqrt{\mathrm{MSE}\left(\frac{1}{S_{xx,i}} + \frac{1}{S_{xx,j}}\right)}, \qquad
+\mathrm{df} = N - 2K .
+$$
+
+With exactly two valid groups the two poolings are the same formula. The p-value is the two-tailed Student-t
+probability. `Log10PValue` is $\log_{10}$ of that probability, and when the probability underflows to 0 it uses
+the same log incomplete-beta tail as `RegressionPvalue.Log10PValue`. A perfect pair of fits ($s_p^2 = 0$) with
+different slopes has $t = \pm\infty$, p-value 0 and log10 p-value $-\infty$; equal perfect slopes are 0/0 and
+NaN. The confidence interval is $(\,m_j - m_i\,) \pm t_{1-\alpha/2,\,\mathrm{df}}\cdot\mathrm{SE}$, default
+95%. A confidence level outside $(0, 1)$ makes only the interval NaN.
+
+**Homogeneity**, $H_0\colon m_1 = \cdots = m_K$, is the ANCOVA parallel-slopes F test (separate intercepts, one
+common slope, against a separate slope per group):
+
+$$
+m_{\mathrm{common}} = \frac{\sum_k m_k S_{xx,k}}{\sum_k S_{xx,k}}, \qquad
+\mathrm{SS}_{\mathrm{extra}} = \sum_k S_{xx,k}\,(m_k - m_{\mathrm{common}})^2,
+$$
+
+$$
+F = \frac{\mathrm{SS}_{\mathrm{extra}} / (K - 1)}{\sum_k \mathrm{RSS}_k / (N - 2K)}, \qquad
+\mathrm{df}_1 = K - 1, \qquad \mathrm{df}_2 = N - 2K .
+$$
+
+The p-value is the upper tail of $F$, computed as the regularized incomplete beta so a tiny tail is not rounded
+to 0. `CommonSlope` is $m_{\mathrm{common}}$. `GroupIndices` lists which input fits were valid. With two valid
+groups, $F = t^2$ and the p-values agree with the pairwise test. Fewer than two valid groups, or a 0/0 (every
+valid fit perfect and the slopes equal), leaves $F$ and the p-value NaN.
+
+`CompareSlopes(fits)` can adjust the pairwise p-values with Holm, Benjamini–Hochberg or Benjamini–Yekutieli
+(`PValueAdjustment`). The procedures are the ones on `RegressionQValue`: NaN p-values stay NaN and are left out
+of $m$. The result is `AdjustedPValue` (an FWER-adjusted p-value for Holm, a q-value for the other two). The F
+test is not adjusted, and the confidence intervals stay unadjusted. The default adjustment is `None`, which
+copies `PValue`.
 
 ## Multiple testing (Holm, Benjamini–Hochberg, Benjamini–Yekutieli)
 
