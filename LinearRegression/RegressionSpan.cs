@@ -72,9 +72,12 @@ public partial class RegressionPvalue
     /// </summary>
     /// <param name="xs">The x values.</param>
     /// <param name="ys">The y values, the same length as <paramref name="xs" />.</param>
+    /// <param name="outOfDomain">What to do with a point whose coordinates are not both finite. The default keeps it.</param>
     /// <exception cref="ArgumentException"><paramref name="xs" /> and <paramref name="ys" /> differ in length.</exception>
-    public RegressionPvalue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)
+    public RegressionPvalue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
     {
+        SetOutOfDomain(outOfDomain);
         AddPoints(xs, ys);
     }
 
@@ -85,9 +88,12 @@ public partial class RegressionPvalue
     /// <param name="ids">One id per point. Ids need not be unique.</param>
     /// <param name="xs">The x values, the same length as <paramref name="ids" />.</param>
     /// <param name="ys">The y values, the same length as <paramref name="xs" />.</param>
+    /// <param name="outOfDomain">What to do with a point whose coordinates are not both finite. The default keeps it.</param>
     /// <exception cref="ArgumentException">The three spans differ in length.</exception>
-    public RegressionPvalue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys)
+    public RegressionPvalue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
     {
+        SetOutOfDomain(outOfDomain);
         AddPoints(ids, xs, ys);
     }
 
@@ -99,11 +105,13 @@ public partial class RegressionPvalue
     /// <param name="xs">The raw x values.</param>
     /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
     /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
+    /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
     /// <exception cref="ArgumentException"><paramref name="xs" /> and <paramref name="ys" /> differ in length.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
     ///     or undefined.</exception>
-    public RegressionPvalue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve)
-        : this(CurveTransform.For(curve))
+    public RegressionPvalue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : this(CurveTransform.For(curve), outOfDomain)
     {
         AddPoints(xs, ys);
     }
@@ -115,9 +123,11 @@ public partial class RegressionPvalue
     /// <param name="xs">The raw x values.</param>
     /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
     /// <param name="transform">The transforms to apply (built-in or custom).</param>
+    /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
     /// <exception cref="ArgumentException"><paramref name="xs" /> and <paramref name="ys" /> differ in length.</exception>
-    public RegressionPvalue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveTransform transform)
-        : this(transform)
+    public RegressionPvalue(ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveTransform transform,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : this(transform, outOfDomain)
     {
         AddPoints(xs, ys);
     }
@@ -129,11 +139,13 @@ public partial class RegressionPvalue
     /// <param name="xs">The raw x values, the same length as <paramref name="ids" />.</param>
     /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
     /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
+    /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
     /// <exception cref="ArgumentException">The three spans differ in length.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="curve" /> is <see cref="CurveFit.Custom" />
     ///     or undefined.</exception>
-    public RegressionPvalue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve)
-        : this(CurveTransform.For(curve))
+    public RegressionPvalue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys, CurveFit curve,
+        OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : this(CurveTransform.For(curve), outOfDomain)
     {
         AddPoints(ids, xs, ys);
     }
@@ -145,9 +157,11 @@ public partial class RegressionPvalue
     /// <param name="xs">The raw x values, the same length as <paramref name="ids" />.</param>
     /// <param name="ys">The raw y values, the same length as <paramref name="xs" />.</param>
     /// <param name="transform">The transforms to apply (built-in or custom).</param>
+    /// <param name="outOfDomain">What to do with a point outside the transform's domain. The default keeps it.</param>
     /// <exception cref="ArgumentException">The three spans differ in length.</exception>
     public RegressionPvalue(ReadOnlySpan<string> ids, ReadOnlySpan<double> xs, ReadOnlySpan<double> ys,
-        CurveTransform transform) : this(transform)
+        CurveTransform transform, OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : this(transform, outOfDomain)
     {
         AddPoints(ids, xs, ys);
     }
@@ -165,9 +179,12 @@ public partial class RegressionPvalue
     {
         if (ids.Length != xs.Length)
             throw new ArgumentException($"ids and xs must have the same length (ids: {ids.Length}, xs: {xs.Length}).", nameof(ids));
+        if (xs.Length != ys.Length)
+            throw new ArgumentException($"xs and ys must have the same length (xs: {xs.Length}, ys: {ys.Length}).", nameof(ys));
 
-        AddPoints(xs, ys);
+        _dataPoints.Capacity = xs.Length;
         _idPoints.Capacity = ids.Length;
-        for (var i = 0; i < ids.Length; i++) _idPoints.Add(ids[i]); // as given, like the (id, x, y) list constructor
+        for (var i = 0; i < xs.Length; i++)
+            AddWithId(ids[i], xs[i], ys[i]); // id as given, including null; a dropped point keeps neither
     }
 }

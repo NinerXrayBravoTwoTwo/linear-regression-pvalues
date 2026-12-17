@@ -20,18 +20,22 @@ Source: <https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues>
   line (`MeanResponseInterval`) and a prediction interval for a new observation, margin of error for the mean of x or y.
 - **Curve fits** — exponential (y = b·e^(mx)), power (y = b·x^m) and logarithmic (y = b + m·ln x), or your own
   transforms, after the TI-59 ST-12 program: enter raw (x, y), get b, m and predictions back in original units.
+  A point outside the transform's domain can be dropped (`OutOfDomainPoints.Drop`) instead of poisoning the fit;
+  `ExcludedPointCount` is how many were left out. Custom transforms can be matched by `CurveTransform.Name`.
 - **Point ids** — optionally tag each (x, y) with a string id that stays aligned with the data.
 - **JSON** (`RegressionPvalue`) — `ToJson` / `FromJson` persist the stored points, optional ids and the built-in curve (camelCase, `schemaVersion` 1, NaN as `null`). Reloading rebuilds the sums, so the residuals and the derived statistics match. A sums-only fit has no points to write; the sums are not part of that document.
 - **Fit from sums** (`RegressionPvalue.FromSums`, `FromCenteredSums`) — slope, intercept, correlation, R², standard errors, p-values, confidence intervals, mean-response and prediction intervals, residual standard error, RMSE and adjusted R² from summary statistics, with no stored points. Raw sums match a point fit within the precision those sums still hold. Centred moments (Sxx, Syy, Cxy) keep data far from zero accurate.
 - **Numerically stable streaming** — Welford updates (with Dec and Merge support) keep results accurate for data
   far from zero, e.g. x = 1e9 + small, where raw sums of squares cancel.
 - **Q-values** (`RegressionQValue`) — Benjamini-Hochberg and Benjamini-Yekutieli FDR adjustment, and Holm FWER-adjusted p-values.
-- **Stacked regression** (`StackedRegression`) — fit an independent line at each Z level and evaluate
-  all of them on a shared x-grid, then serialize to JSON for a mesh consumer. Optional point ids add
+- **Slope comparison** (`SlopeComparisons`) — test linearized slopes across two or more fits (any curve,
+  including a sums-only fit): pairwise t-tests for every pair, with optional overall variance pooling and
+  Holm / Benjamini-Hochberg / Benjamini-Yekutieli adjustment, and an ANCOVA homogeneity-of-slopes F test.
+- **Stacked regression** (`StackedRegression`) — fit an independent line or curve at each Z level and evaluate
+  all of them on a shared x-grid in original units, then serialize to JSON for a mesh consumer. Optional point ids add
   per-subject displacement vectors and a y-rate SD between consecutive levels. Each level also lists its
   input points with fitted values and residuals, each grid point has a prediction band, and the result
-  compares slopes between levels (adjacent-pair t-test and overall homogeneity-of-slopes F test).
-  Linear only in this version.
+  compares linearized slopes between levels (adjacent-pair t-test and overall homogeneity-of-slopes F test).
 - **No exceptions for ordinary bad data** — undefined results come back as `double.NaN`; the few
   exceptions are listed in the API overview.
 - `Regression` and `RegressionPvalue` are marked `[Serializable]`.
@@ -228,7 +232,8 @@ arguments are methods.
 | `PredictionInterval(double x, double confidenceLevel = 0.95)` | method | `(Fit, Lower, Upper)` interval for a single new observation at x (wider than `MeanResponseInterval`); same NaN and collapse rules |
 | `PredictionStandardError(double x)` | method | SE of a new observation at x, s·√(1 + 1/n + (x − x̄)²/Sxx), the quantity under the prediction interval; NaN in the same cases; 0 for a perfect fit |
 | `RegressionPvalue(CurveFit)`, `RegressionPvalue(CurveTransform)` | constructors | empty curve-fit instance; `Add` updates only the sums, so the tests stay NaN (as for `RegressionPvalue()`) |
-| `RegressionPvalue(List<(double x, double y)>, CurveFit)`, `RegressionPvalue(List<(double x, double y)>, CurveTransform)`, and the same with `(string id, double x, double y)` | constructors | raw points in, **transformed** points stored in `DataPoints`, so p-values, SEs and intervals all describe the linearized fit. A point outside the domain (ln of a value ≤ 0) becomes NaN, so the tests are NaN |
+| `RegressionPvalue(List<(double x, double y)>, CurveFit)`, `RegressionPvalue(List<(double x, double y)>, CurveTransform)`, and the same with `(string id, double x, double y)` | constructors | raw points in, **transformed** points stored in `DataPoints`, so p-values, SEs and intervals all describe the linearized fit. A point outside the domain (ln of a value ≤ 0, or a custom transform that returns a non-finite value) becomes NaN, so the tests are NaN, unless `outOfDomain` is `OutOfDomainPoints.Drop` |
+| `OutOfDomain`, `ExcludedPointCount` | properties | `Include` (default) keeps an out-of-domain point. `Drop` omits it from `N` and `DataPoints` and counts it here. The same optional argument is on the point, span and curve constructors, including `RegressionQValue` |
 | `CurveMeanResponseInterval(double x, double confidenceLevel = 0.95)`, `CurvePredictionInterval(double x, double confidenceLevel = 0.95)` | methods | `MeanResponseInterval` / `PredictionInterval` computed at f(x) on the linearized fit, then back-transformed to original units; for Exponential and Power the band is for the median of y and is not symmetric. NaN when the linear interval is NaN, x is outside the domain, or a custom y transform has no inverse |
 | `ResidualStandardError` | property | residual standard error √(RSS / (n − 2)), df = n − 2 (Excel `STEYX`); NaN when the slope test is undefined (n < 3, NaN/∞ in the data, all x equal); 0 for a perfect fit |
 | `RootMeanSquareError` | property | RMSE √(RSS / n), denominator n, so RMSE = `ResidualStandardError` · √((n − 2) / n); NaN when the line is undefined (n < 2, NaN/∞ in the data, all x equal) |
@@ -280,20 +285,39 @@ The reconstructed raw sums on a `FromCenteredSums` fit (`Sx2` and the rest) can 
 | `Holm(IReadOnlyList<double> pValues)` | static method | Holm FWER-adjusted p-values (not q-values) for a whole family, same order as the input; dominates Bonferroni; valid under arbitrary dependence; NaN in → NaN out, excluded from m |
 | `BenjaminiYekutieli(IReadOnlyList<double> pValues)` | static method | BY FDR q-values (BH with the extra factor c(m) = Σ 1/k) under arbitrary dependence; at m ≈ 300,000, c(m) ≈ 13.2; NaN in → NaN out, excluded from m |
 
-### `StackedRegression`
+### `SlopeComparisons` — linearized slopes, two or more fits
 
-Fits one linear regression per Z level and evaluates every line on a shared x-grid so a consumer can
-mesh by grid index without re-fitting. Contract: [docs/stacked-regression-contract.md](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/docs/stacked-regression-contract.md).
-Linear only (no curve fits) in schema version 1. Non-finite numbers become JSON `null`.
+Every fit must use the same curve (`CurveTransform.IsCompatibleWith`: built-ins by `CurveFit`, custom
+transforms by a non-empty `Name`, otherwise by reference). The slope under test is `CurveM` (`Slope`)
+in transformed space. A group with `N < 3`, a non-finite coordinate, or `Sxx ≤ 0` makes its pairs NaN
+and is left out of the F test. Works for point fits and `FromSums` / `FromCenteredSums`.
 
 | Member | Kind | Notes |
 |---|---|---|
-| `Fit(levels, confidenceLevel = 0.95, gridCount = 50)` | static method | one `RegressionPvalue` per level; shared grid over the union of x-ranges; levels sorted by Z. `ArgumentException` for empty input, duplicate or non-finite Z, or `gridCount < 2`; ordinary bad data is NaN, not an exception |
-| `Fit(levels, xGrid, confidenceLevel = 0.95)` | static method | same, with a caller-supplied shared grid (copied) |
+| `CompareSlopes(a, b, confidenceLevel = 0.95, pooling = Pairwise)` | static method | H₀: m_a = m_b. Difference is m_b − m_a. Returns SE, t, df, two-tailed p, `Log10PValue`, and a CI (NaN when the level is outside (0, 1)) |
+| `CompareSlopes(fits, confidenceLevel, pooling, adjustment = None)` | static method | All K(K−1)/2 pairs, in index order (0,1), (0,2), …, plus the homogeneity F test |
+| `TestSlopeHomogeneity(fits)` | static method | ANCOVA parallel-slopes F: `CommonSlope`, `FStatistic`, `Df1 = K−1`, `Df2 = N−2K`, upper-tail p, and which groups were used |
+| `SlopeVariancePooling.Pairwise` | enum | s_p² = (RSS_i + RSS_j) / (n_i + n_j − 4), df = n_i + n_j − 4. Default. This is what `StackedRegression` uses |
+| `SlopeVariancePooling.Overall` | enum | MSE = Σ RSS_k / (N − 2K) over the valid groups, df = N − 2K. Same as pairwise when two groups are valid |
+| `PValueAdjustment` | enum | `None`, `Holm`, `BenjaminiHochberg`, `BenjaminiYekutieli`. Invalid p-values stay NaN and are left out of the family. `AdjustedPValue` equals `PValue` when the adjustment is `None` |
+
+### `StackedRegression`
+
+Fits one regression per Z level and evaluates every curve on a shared x-grid in original units so a
+consumer can mesh by grid index without re-fitting. Contract: [docs/stacked-regression-contract.md](https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/docs/stacked-regression-contract.md).
+The default curve is linear. `schemaVersion` stays 1; a JSON document with no `curve` is linear.
+Non-finite numbers become JSON `null`. Slope tests use the linearized slope.
+
+| Member | Kind | Notes |
+|---|---|---|
+| `Fit(levels, confidenceLevel = 0.95, gridCount = 50, axes = null, curve = Linear, outOfDomain = Include)` | static method | one `RegressionPvalue` per level; shared grid over the union of original x-ranges; levels sorted by Z. `curve` is `CurveFit.Custom` only on the `CurveTransform` overload. `ArgumentException` for empty input, duplicate or non-finite Z, or `gridCount < 2`; ordinary bad data is NaN, not an exception |
+| `Fit(levels, xGrid, confidenceLevel = 0.95, axes = null, curve = Linear, outOfDomain = Include)` | static method | same, with a caller-supplied shared grid in original x (copied). A grid x outside the curve domain evaluates to NaN |
+| `Fit(levels, transform, …)` and `Fit(levels, xGrid, transform, …)` | static methods | the same fits with a built-in or custom `CurveTransform` |
 | `StackedLevelInput.WithIds(z, label, identifiedPoints)` | static method | level with `(id, x, y)` points so a subject can be paired across consecutive Z; duplicate non-empty ids in a level throw |
 | `StackedRegressionResult.Displacements` / `UnpairedCounts` | properties | per-point component deltas and y-rate SD between consecutive identified levels; empty when levels were constructed without ids |
 | `StackedLevelFit.Points` | property | this level's input points in input order: `Id` (null when not given), `X`, `Y`, `YHat`, `Residual`; ŷ and residual NaN when the fit is invalid |
 | `StackedLevelFit.ResidualStandardError` / `RootMeanSquareError` / `AdjustedRSquared` | properties | this level's residual standard error √(RSS/(n − 2)), RMSE √(RSS/n) and adjusted R²; JSON `residualStandardError`, `rootMeanSquareError`, `adjustedRSquared`, NaN as `null` |
+| `StackedLevelFit.ExcludedPointCount` | property | points dropped for being outside the curve domain. JSON `excludedPointCount`. A missing field reads as 0 |
 | `StackedLinePoint.PredictionLower` / `PredictionUpper` | properties | prediction interval for a new observation at that grid x, next to the mean-response band |
 | `StackedRegressionResult.SlopeComparisons` | property | pooled two-sample t-test of equal slopes for each adjacent pair of levels: difference (later − earlier), SE, t, df = n₁ + n₂ − 4, p |
 | `StackedRegressionResult.SlopeHomogeneity` | property | ANCOVA parallel-slopes F test across all valid levels: F, df1, df2, p; NaN with fewer than 2 valid levels |

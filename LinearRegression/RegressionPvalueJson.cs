@@ -174,7 +174,7 @@ public partial class RegressionPvalue
     ///     camelCase curve names, any casing on read, plus the enum's integer value.
     ///     <see cref="CurveFit.Custom" /> is a defined value and is returned; <see cref="FromJson" /> rejects it.
     /// </summary>
-    private sealed class CurveFitJsonConverter : JsonConverter<CurveFit>
+    internal sealed class CurveFitJsonConverter : JsonConverter<CurveFit>
     {
         public override CurveFit Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {

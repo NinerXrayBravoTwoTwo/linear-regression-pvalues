@@ -120,6 +120,15 @@ public readonly record struct StackedLevelFit(
     /// </summary>
     [JsonPropertyOrder(18)]
     public double AdjustedRSquared { get; init; } = double.NaN;
+
+    /// <summary>
+    ///     Points omitted from this level because they were outside the curve's domain and
+    ///     <see cref="StackedRegression.Fit(IEnumerable{StackedLevelInput}, double, int, StackedAxes?, CurveFit, OutOfDomainPoints)" />
+    ///     was asked to drop them. <see cref="N" /> does not include them. 0 for a linear fit and whenever
+    ///     out-of-domain points are kept. A missing JSON field reads back as 0.
+    /// </summary>
+    [JsonPropertyOrder(19)]
+    public int ExcludedPointCount { get; init; }
 }
 
 /// <summary>
@@ -257,7 +266,7 @@ public sealed record StackedAxes(
     [property: JsonPropertyOrder(5)] string? ZUnit = null);
 
 /// <summary>
-///     The serializable result of <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?)" />:
+///     The serializable result of <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?, CurveFit, OutOfDomainPoints)" />:
 ///     a schema version, the confidence level used, a shared x-grid, and one fitted level per input
 ///     dataset, sorted by Z. Use <see cref="ToJson" /> to hand the result to a consumer such as
 ///     PythonMathPlot. The JSON shape is documented in docs/stacked-regression-contract.md.
@@ -268,7 +277,7 @@ public sealed class StackedRegressionResult
     public const int CurrentSchemaVersion = 1;
 
     /// <summary>
-    ///     Creates a result. Prefer <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?)" />;
+    ///     Creates a result. Prefer <see cref="StackedRegression.Fit(System.Collections.Generic.IEnumerable{StackedLevelInput}, double, int, StackedAxes?, CurveFit, OutOfDomainPoints)" />;
     ///     this constructor exists so <see cref="FromJson" /> can rebuild a result.
     /// </summary>
     [JsonConstructor]
@@ -346,6 +355,24 @@ public sealed class StackedRegressionResult
     public StackedAxes Axes { get; init; } = new();
 
     /// <summary>
+    ///     The curve fitted at every level. <see cref="CurveFit.Linear" /> when <c>Fit</c> was called
+    ///     without a curve, and when JSON written before curve support is read back (the field is absent).
+    ///     Slope, intercept, standard errors and p-values on each level are the linearized fit.
+    ///     <see cref="StackedLevelFit.Line" /> is in original (x, y) units.
+    /// </summary>
+    [JsonPropertyOrder(9)]
+    public CurveFit Curve { get; init; } = CurveFit.Linear;
+
+    /// <summary>
+    ///     <see cref="CurveTransform.Name" /> of the transform used to fit, or null when this result was
+    ///     read from JSON that has no <c>curveName</c>. Built-in curves use <c>Linear</c>, <c>Exponential</c>,
+    ///     <c>Power</c> and <c>Logarithmic</c>. A custom transform that cannot be re-applied is still named
+    ///     here; the evaluated line is what round-trips.
+    /// </summary>
+    [JsonPropertyOrder(10)]
+    public string? CurveName { get; init; }
+
+    /// <summary>
     ///     Serialize this result to JSON: camelCase names, stable property order, indented.
     ///     Non-finite numbers (NaN, ±∞) are written as <c>null</c> (see
     ///     docs/stacked-regression-contract.md). Never throws for ordinary NaN data.
@@ -377,6 +404,7 @@ public sealed class StackedRegressionResult
             WriteIndented = true,
         };
         options.Converters.Add(new NonFiniteAsNullConverter());
+        options.Converters.Add(new RegressionPvalue.CurveFitJsonConverter());
         return options;
     }
 }

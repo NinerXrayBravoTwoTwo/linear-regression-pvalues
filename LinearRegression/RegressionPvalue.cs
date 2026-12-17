@@ -41,6 +41,34 @@ public partial class RegressionPvalue : Regression
     private readonly List<(double x, double y)> _dataPoints = [];
     private readonly List<string> _idPoints = [];
 
+    private OutOfDomainPoints _outOfDomain;
+
+    private void SetOutOfDomain(OutOfDomainPoints outOfDomain)
+    {
+        if (!Enum.IsDefined(outOfDomain))
+            throw new ArgumentOutOfRangeException(nameof(outOfDomain), outOfDomain,
+                "Unknown out-of-domain policy.");
+        _outOfDomain = outOfDomain;
+    }
+
+    /// <summary>
+    ///     What happens to a point whose transformed x or y is not finite.
+    ///     <see cref="OutOfDomainPoints.Include" /> unless a constructor was given
+    ///     <see cref="OutOfDomainPoints.Drop" />.
+    /// </summary>
+    public OutOfDomainPoints OutOfDomain => _outOfDomain;
+
+    /// <summary>
+    ///     How many points <see cref="Add(double, double)" /> refused because
+    ///     <see cref="OutOfDomain" /> is <see cref="OutOfDomainPoints.Drop" /> and the transformed
+    ///     coordinates were not both finite. Those points are not in <see cref="Regression.N" /> and not in
+    ///     <see cref="DataPoints" />. <see cref="Dec(double, double)" /> does not reduce this count: a dropped
+    ///     point was never stored, so removing it is a no-op. Immediately after a point-list constructor,
+    ///     <see cref="Regression.N" /> + this count equals the number of points that were passed in.
+    ///     A sums-only fit is 0.
+    /// </summary>
+    public int ExcludedPointCount { get; private set; }
+
     /// <summary>
     ///     The (x, y) points, in insertion order. Copied from the constructor argument (later changes to the
     ///     caller's list do not affect it). <see cref="Add(double, double)" /> appends a point and
@@ -62,21 +90,40 @@ public partial class RegressionPvalue : Regression
     /// <summary>
     ///     Initialize an empty instance with no points. Every test result (<see cref="PValue" />, intervals,
     ///     standard errors) is <see cref="double.NaN" /> until there are at least 3 points.
+    ///     Out-of-domain points added later are kept (<see cref="OutOfDomainPoints.Include" />).
     /// </summary>
     public RegressionPvalue()
     {
     }
 
     /// <summary>
+    ///     Initialize an empty instance that drops out-of-domain points on later
+    ///     <see cref="Add(double, double)" /> calls. See <see cref="OutOfDomainPoints" />.
+    /// </summary>
+    /// <param name="outOfDomain"><see cref="OutOfDomainPoints.Drop" /> to exclude non-finite transformed points.</param>
+    public RegressionPvalue(OutOfDomainPoints outOfDomain)
+    {
+        SetOutOfDomain(outOfDomain);
+    }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="RegressionPvalue"/> class with the specified data points.
     /// </summary>
     /// <remarks>If any of the provided data points contain <see cref="double.NaN"/> for either the X or Y
-    /// value, the instance will mark the data as containing invalid values.</remarks>
+    /// value, the instance will mark the data as containing invalid values, unless
+    /// <paramref name="outOfDomain"/> is <see cref="OutOfDomainPoints.Drop"/>, in which case a non-finite
+    /// point is omitted and counted in <see cref="ExcludedPointCount"/>.</remarks>
     /// <param name="dataPoints">A list of tuples representing the data points for regression analysis, where each tuple contains an X value and
     /// a Y value.</param>
-    public RegressionPvalue(List<(double x, double y)> dataPoints) : base(dataPoints.Select(tuple => (tuple.x, tuple.y)))
+    /// <param name="outOfDomain">What to do with a point whose coordinates are not both finite. The default keeps it.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="dataPoints"/> is null.</exception>
+    public RegressionPvalue(List<(double x, double y)> dataPoints, OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : base()
     {
-        // DataPoints, NaN/Inf flags and min/max are filled by the Add override during the base constructor.
+        ArgumentNullException.ThrowIfNull(dataPoints);
+        SetOutOfDomain(outOfDomain);
+        foreach (var (x, y) in dataPoints)
+            Add(x, y);
     }
 
     /// <summary>
@@ -84,13 +131,20 @@ public partial class RegressionPvalue : Regression
     /// The internal array is read only, ids are not required to be unique.
     /// </summary>
     /// <remarks>If any of the provided data points contain <see cref="double.NaN"/> for either the X or Y
-    /// value, the instance will mark the data as containing invalid values.</remarks>
+    /// value, the instance will mark the data as containing invalid values, unless
+    /// <paramref name="outOfDomain"/> is <see cref="OutOfDomainPoints.Drop"/>, in which case that point and
+    /// its id are omitted. A null id is stored as null, the same as before.</remarks>
     /// <param name="dataPoints">A list of tuples representing the data points for regression analysis, where each tuple contains an X value and
     /// a Y value.</param>
-    public RegressionPvalue(List<(string id, double x, double y)> dataPoints) : base(dataPoints.Select(tuple => (tuple.x, tuple.y)))
+    /// <param name="outOfDomain">What to do with a point whose coordinates are not both finite. The default keeps it.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="dataPoints"/> is null.</exception>
+    public RegressionPvalue(List<(string id, double x, double y)> dataPoints, OutOfDomainPoints outOfDomain = OutOfDomainPoints.Include)
+        : base()
     {
-        // DataPoints are filled by the Add override during the base constructor; ids are not, so copy them here.
-        _idPoints.AddRange(dataPoints.Select(tuple => tuple.id));
+        ArgumentNullException.ThrowIfNull(dataPoints);
+        SetOutOfDomain(outOfDomain);
+        foreach (var (id, x, y) in dataPoints)
+            AddWithId(id, x, y);
     }
 
     /// <summary>

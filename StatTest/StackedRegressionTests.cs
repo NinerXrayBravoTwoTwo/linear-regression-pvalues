@@ -217,7 +217,7 @@ public class StackedRegressionTests
         using (var doc = JsonDocument.Parse(json))
         {
             var root = doc.RootElement;
-            Assert.Equal(["schemaVersion", "confidenceLevel", "xGrid", "levels", "displacements", "unpairedCounts", "slopeComparisons", "slopeHomogeneity", "axes"],
+            Assert.Equal(["schemaVersion", "confidenceLevel", "xGrid", "levels", "displacements", "unpairedCounts", "slopeComparisons", "slopeHomogeneity", "axes", "curve", "curveName"],
                 root.EnumerateObject().Select(p => p.Name).ToArray());
             Assert.Equal(0, root.GetProperty("displacements").GetArrayLength());
             Assert.Equal(0, root.GetProperty("unpairedCounts").GetArrayLength());
@@ -228,7 +228,7 @@ public class StackedRegressionTests
             var levelNames = root.GetProperty("levels")[0].EnumerateObject().Select(p => p.Name).ToArray();
             Assert.Equal([
                 "z", "label", "n", "slope", "intercept", "slopeStandardError", "interceptStandardError",
-                "slopePValue", "interceptPValue", "rSquared", "slopeCI", "interceptCI", "xMin", "xMax", "line", "points", "residualStandardError", "rootMeanSquareError", "adjustedRSquared"
+                "slopePValue", "interceptPValue", "rSquared", "slopeCI", "interceptCI", "xMin", "xMax", "line", "points", "residualStandardError", "rootMeanSquareError", "adjustedRSquared", "excludedPointCount"
             ], levelNames);
             Assert.Equal(["lower", "upper"],
                 root.GetProperty("levels")[0].GetProperty("slopeCI").EnumerateObject().Select(p => p.Name).ToArray());

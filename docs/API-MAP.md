@@ -20,7 +20,9 @@ not match the expected shape).
 | Summary statistics only (raw sums, or centred moments), plus inference, points not kept | `RegressionPvalue.FromSums` / `FromCenteredSums` |
 | The slope p-value adjusted within a family of tests | `RegressionQValue` (adds to `RegressionPvalue`) |
 | Exponential, power, logarithmic or custom-transform fit | any of the above with a `CurveFit` or `CurveTransform` argument |
-| Several independent lines at different Z levels, on one shared x-grid, as JSON | `StackedRegression.Fit` |
+| Leave out points a curve cannot transform (instead of a NaN fit) | `OutOfDomainPoints.Drop` on a `RegressionPvalue` constructor; read `ExcludedPointCount` |
+| Compare linearized slopes across 2 or more fits, or test that they are all equal | `SlopeComparisons` |
+| Several independent lines or curves at different Z levels, on one shared x-grid, as JSON | `StackedRegression.Fit` |
 
 ## `Regression` — running sums, no stored points
 
@@ -54,6 +56,7 @@ Use `RegressionPvalue` instead if you need p-values, intervals, residuals, or th
 | `ResidualStandardError`, `RootMeanSquareError`, `AdjustedRSquared` | fit quality: √(RSS/(n − 2)), RMSE √(RSS/n), and 1 − (1 − R²)(n − 1)/(n − 2) |
 | `Residuals()` | per-point residual, standardized/studentized residual, leverage, Cook's distance |
 | `CurveMeanResponseInterval`, `CurvePredictionInterval`, `CurveResiduals` | curve fits, back-transformed to original units |
+| `OutOfDomain`, `ExcludedPointCount` | `Drop` omits a point whose transformed coordinates are not finite; `Include` (default) keeps today's NaN-poisoning behavior. `N + ExcludedPointCount` is the number of points passed to the constructor |
 | `MarginOfError(useY, level)` | margin of error of the mean of x or y |
 | `FromSums(n, sumX, sumY, sumXX, sumYY, sumXY, curve = Linear, minX, maxX, minY, maxY)` and the `CurveTransform` overload | fit from the raw sums, no stored points. Inference uses `n`. RSS is Syy − Cxy²/Sxx. With a curve, the sums are already linearized |
 | `FromCenteredSums(n, meanX, meanY, sumSquaresX, sumSquaresY, sumProducts, ...)` | the same from the centred moments (Sxx, Syy, Cxy), so data far from zero keep their precision. `sumSquaresX` is not Σx² |
@@ -74,17 +77,38 @@ Use `RegressionPvalue` instead if you need p-values, intervals, residuals, or th
 the forward/inverse transforms (`Linear`, `Exponential`, `Power`, `Logarithmic`, `For(curve)`).
 Pass either to a constructor of `Regression`, `RegressionPvalue` or `RegressionQValue`.
 
+`CurveTransform.Name` is `Linear`, `Exponential`, `Power` or `Logarithmic` for those built-ins, the
+string passed to the named custom constructor, or `""` when the custom transform is unnamed.
+`IsCompatibleWith` is the slope-comparison rule: same built-in `CurveFit`, or the same non-empty
+custom name (ordinal). An unnamed custom transform matches only that instance. It is not `Equals`.
+
+`OutOfDomainPoints.Drop` on a `RegressionPvalue` or `RegressionQValue` constructor (and on `Add`
+afterwards) skips a point the transform cannot turn into two finite numbers. `ExcludedPointCount`
+is the number skipped.
+
+## `SlopeComparisons` — K ≥ 2 linearized slopes
+
+| Entry point | Use it when |
+|---|---|
+| `CompareSlopes(a, b, confidenceLevel = 0.95, pooling = Pairwise)` | one pairwise test. Difference is slope(b) − slope(a). With two fits, `Overall` pooling equals `Pairwise` |
+| `CompareSlopes(fits, confidenceLevel, pooling, adjustment = None)` | the homogeneity F test and every pair, not only neighbours. `adjustment` is `None`, `Holm`, `BenjaminiHochberg` or `BenjaminiYekutieli` |
+| `TestSlopeHomogeneity(fits)` | only the ANCOVA F test: common slope, F, df1, df2, upper-tail p, and the indexes of the groups used |
+
+All fits must share a curve. A null fit throws `ArgumentNullException`. A different curve, or fewer
+than two fits, throws `ArgumentException`. Formulas are in [MATH.md](MATH.md).
+
 ## `StackedRegression` — several Z levels, one shared x-grid
 
 | Entry point | Use it when |
 |---|---|
 | `new StackedLevelInput(z, label, points)` | one level without point ids |
 | `StackedLevelInput.WithIds(z, label, (id, x, y) points)` | levels whose subjects are paired across Z (displacements) |
-| `StackedRegression.Fit(levels, confidenceLevel = 0.95, gridCount = 50, axes = null)` | shared grid built from the data |
-| `StackedRegression.Fit(levels, xGrid, confidenceLevel = 0.95, axes = null)` | caller-supplied shared grid |
+| `StackedRegression.Fit(levels, confidenceLevel = 0.95, gridCount = 50, axes = null, curve = Linear, outOfDomain = Include)` | shared grid in original x, built from the data. Optional curve |
+| `StackedRegression.Fit(levels, xGrid, …)` | caller-supplied shared grid, still in original x. An x outside the curve domain is NaN on the line |
+| `StackedRegression.Fit(levels, transform, …)` and `Fit(levels, xGrid, transform, …)` | a custom or built-in `CurveTransform` on every level |
 | `StackedAxes` | optional labels/units for x, y, z (metadata only) |
-| `StackedRegressionResult` | `XGrid`, `Levels` (fit, `Line` with mean and prediction bands, `Points`, residual SE, RMSE, adjusted R²), `Displacements`, `UnpairedCounts`, `SlopeComparisons`, `SlopeHomogeneity`, `Axes` |
-| `ToJson()` / `FromJson(json)` | hand the result to a renderer; camelCase, NaN → `null`, `schemaVersion` 1 |
+| `StackedRegressionResult` | `XGrid`, `Levels` (linearized fit, `Line` back-transformed, `Points`, residual SE, RMSE, adjusted R², `ExcludedPointCount`), `Displacements`, `UnpairedCounts`, `SlopeComparisons`, `SlopeHomogeneity`, `Axes`, `Curve`, `CurveName` |
+| `ToJson()` / `FromJson(json)` | hand the result to a renderer; camelCase, NaN → `null`, `schemaVersion` 1. Missing `curve` means linear |
 
 Details: [stacked-regression-contract.md](stacked-regression-contract.md).
 

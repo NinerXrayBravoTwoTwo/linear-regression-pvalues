@@ -35,9 +35,22 @@ public enum CurveFit
 ///     <see cref="For" />), or the public constructor for your own transforms.
 /// </summary>
 /// <remarks>
+///     <para>
 ///     Domain: the built-in curves use ln, which is only defined for values &gt; 0. A value ≤ 0 (or NaN)
-///     transforms to <see cref="double.NaN" />, so that point makes the affected statistics NaN, exactly like a
-///     NaN in the data today. Nothing throws.
+///     transforms to <see cref="double.NaN" />. On <see cref="Regression" /> that point makes the affected
+///     statistics NaN. On <see cref="RegressionPvalue" /> the same is the default
+///     (<see cref="OutOfDomainPoints.Include" />); <see cref="OutOfDomainPoints.Drop" /> leaves the point
+///     out of the fit instead. Nothing throws.
+///     </para>
+///     <para>
+///     <see cref="IsCompatibleWith" /> is the rule slope comparison uses. It is not
+///     <see cref="object.Equals(object)" />: <c>==</c> stays reference equality. Two built-in transforms
+///     match when <see cref="Curve" /> is the same value. Two <see cref="CurveFit.Custom" /> transforms
+///     match when both <see cref="Name" /> values are non-empty and ordinally equal (case-sensitive, not
+///     trimmed). If either custom name is empty, they match only when they are the same instance.
+///     A custom transform never matches a built-in curve, even when its name is that curve's
+///     <see cref="Name" />.
+///     </para>
 /// </remarks>
 [Serializable]
 public sealed class CurveTransform
@@ -47,10 +60,11 @@ public sealed class CurveTransform
     /// <summary>Natural log that returns NaN (not −∞) for 0 and NaN for negative values.</summary>
     private static double Ln(double v) => v > 0 ? Math.Log(v) : double.NaN;
 
-    private CurveTransform(CurveFit curve, Func<double, double> x, Func<double, double> y,
+    private CurveTransform(CurveFit curve, string name, Func<double, double> x, Func<double, double> y,
         Func<double, double> inverseX, Func<double, double> inverseY)
     {
         Curve = curve;
+        Name = name;
         X = x;
         Y = y;
         InverseX = inverseX;
@@ -60,7 +74,9 @@ public sealed class CurveTransform
 
     /// <summary>
     ///     Custom transforms, like TI's user-defined f(x) and g(y). Each point (x, y) is entered as
-    ///     (<paramref name="x" />(x), <paramref name="y" />(y)).
+    ///     (<paramref name="x" />(x), <paramref name="y" />(y)). <see cref="Name" /> is empty, so slope
+    ///     comparison treats this instance as compatible only with itself
+    ///     (<see cref="IsCompatibleWith" />).
     /// </summary>
     /// <param name="x">Transform for x, f(x). Null means no transform (identity, with identity inverse).</param>
     /// <param name="y">Transform for y, g(y). Null means no transform (identity, with identity inverse).</param>
@@ -70,14 +86,33 @@ public sealed class CurveTransform
     ///     the curve intervals. When null (and <paramref name="y" /> is not null), those return NaN. It must be
     ///     monotone for the back-transformed intervals to be valid.</param>
     /// <remarks>
-    ///     A transform may return NaN or ±∞ for values outside its domain; that point then makes the statistics NaN.
-    ///     The functions should be pure (same output for the same input), because <see cref="Regression.Dec(double, double)" />
+    ///     A transform may return NaN or ±∞ for values outside its domain. With
+    ///     <see cref="OutOfDomainPoints.Include" /> (the default) that point makes the statistics NaN; with
+    ///     <see cref="OutOfDomainPoints.Drop" /> it is left out of the fit. The functions should be pure
+    ///     (same output for the same input), because <see cref="Regression.Dec(double, double)" />
     ///     re-applies them to remove a point.
     /// </remarks>
     public CurveTransform(Func<double, double>? x, Func<double, double>? y,
         Func<double, double>? inverseX = null, Func<double, double>? inverseY = null)
+        : this(null, x, y, inverseX, inverseY)
+    {
+    }
+
+    /// <summary>
+    ///     Custom transforms with a name, so two separately built instances can be compared as the same
+    ///     curve. See <see cref="IsCompatibleWith" />. An empty or null <paramref name="name" /> is unnamed
+    ///     and matches only by reference, the same as <see cref="CurveTransform(Func{double, double}?, Func{double, double}?, Func{double, double}?, Func{double, double}?)" />.
+    /// </summary>
+    /// <param name="name">Ordinal name used to match another custom transform. Not trimmed.</param>
+    /// <param name="x">Transform for x, f(x). Null means identity.</param>
+    /// <param name="y">Transform for y, g(y). Null means identity.</param>
+    /// <param name="inverseX">Inverse of <paramref name="x" />. See the unnamed constructor.</param>
+    /// <param name="inverseY">Inverse of <paramref name="y" />. See the unnamed constructor.</param>
+    public CurveTransform(string? name, Func<double, double>? x, Func<double, double>? y,
+        Func<double, double>? inverseX = null, Func<double, double>? inverseY = null)
     {
         Curve = CurveFit.Custom;
+        Name = string.IsNullOrEmpty(name) ? "" : name;
         X = x ?? Identity;
         Y = y ?? Identity;
         InverseX = x is null ? Identity : inverseX;
@@ -85,17 +120,20 @@ public sealed class CurveTransform
         IsIdentity = false;
     }
 
-    /// <summary>No transform: y = b + m·x.</summary>
-    public static CurveTransform Linear { get; } = new(CurveFit.Linear, Identity, Identity, Identity, Identity);
+    /// <summary>No transform: y = b + m·x. <see cref="Name" /> is <c>Linear</c>.</summary>
+    public static CurveTransform Linear { get; } = new(CurveFit.Linear, "Linear", Identity, Identity, Identity, Identity);
 
-    /// <summary>y = b·e^(m·x): points (x, ln y); predictions back-transformed with exp.</summary>
-    public static CurveTransform Exponential { get; } = new(CurveFit.Exponential, Identity, Ln, Identity, Math.Exp);
+    /// <summary>y = b·e^(m·x): points (x, ln y); predictions back-transformed with exp.
+    ///     <see cref="Name" /> is <c>Exponential</c>.</summary>
+    public static CurveTransform Exponential { get; } = new(CurveFit.Exponential, "Exponential", Identity, Ln, Identity, Math.Exp);
 
-    /// <summary>y = b·x^m: points (ln x, ln y); predictions back-transformed with exp.</summary>
-    public static CurveTransform Power { get; } = new(CurveFit.Power, Ln, Ln, Math.Exp, Math.Exp);
+    /// <summary>y = b·x^m: points (ln x, ln y); predictions back-transformed with exp.
+    ///     <see cref="Name" /> is <c>Power</c>.</summary>
+    public static CurveTransform Power { get; } = new(CurveFit.Power, "Power", Ln, Ln, Math.Exp, Math.Exp);
 
-    /// <summary>y = b + m·ln x: points (ln x, y); x predictions back-transformed with exp.</summary>
-    public static CurveTransform Logarithmic { get; } = new(CurveFit.Logarithmic, Ln, Identity, Math.Exp, Identity);
+    /// <summary>y = b + m·ln x: points (ln x, y); x predictions back-transformed with exp.
+    ///     <see cref="Name" /> is <c>Logarithmic</c>.</summary>
+    public static CurveTransform Logarithmic { get; } = new(CurveFit.Logarithmic, "Logarithmic", Ln, Identity, Math.Exp, Identity);
 
     /// <summary>The built-in transform for a <see cref="CurveFit" />.</summary>
     /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
@@ -114,6 +152,31 @@ public sealed class CurveTransform
 
     /// <summary>Which curve this is; <see cref="CurveFit.Custom" /> for caller-supplied transforms.</summary>
     public CurveFit Curve { get; }
+
+    /// <summary>
+    ///     Canonical name of a built-in transform (<c>Linear</c>, <c>Exponential</c>, <c>Power</c>,
+    ///     <c>Logarithmic</c>), the name passed to the named custom constructor, or <c>""</c> when the
+    ///     custom transform was built without a name. Slope comparison matches custom transforms by this
+    ///     string when it is non-empty (<see cref="IsCompatibleWith" />).
+    /// </summary>
+    public string Name { get; }
+
+    /// <summary>
+    ///     True when two transforms are the same curve for a slope comparison.
+    ///     Built-in curves match on <see cref="Curve"/>. Custom curves match on a shared non-empty
+    ///     <see cref="Name"/> (ordinal, case-sensitive), or on reference equality when either name is empty.
+    ///     A null <paramref name="other"/> is not compatible. Never throws.
+    /// </summary>
+    public bool IsCompatibleWith(CurveTransform? other)
+    {
+        if (other is null || Curve != other.Curve)
+            return false;
+        if (Curve != CurveFit.Custom)
+            return true;
+        if (!string.IsNullOrEmpty(Name) && !string.IsNullOrEmpty(other.Name))
+            return string.Equals(Name, other.Name, StringComparison.Ordinal);
+        return ReferenceEquals(this, other);
+    }
 
     /// <summary>Transform applied to x before fitting, f(x).</summary>
     public Func<double, double> X { get; }
