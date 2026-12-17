@@ -22,7 +22,7 @@
 	<PropertyGroup>
 		<!-- NuGet metadata -->
 		<PackageId>LinearRegression.Pvalues</PackageId>
-		<Version>2.0.0</Version>
+		<Version>2.1.0</Version>
 		<Authors>Jillian England</Authors>
 		<Company>Hyperfaceted</Company>
 		<Copyright>Copyright © Jillian England 2001–2026</Copyright>
@@ -35,7 +35,7 @@
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<!-- Matches LICENSE (GNU AGPL v3); "or later" per Jill, 2026-11-20. Was LGPL-3.0-or-later. -->
 		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
-		<PackageReleaseNotes>2.0.0: major version. Drops net8.0; the package targets net10.0 only, so a project that targets .NET 8 can no longer use this package (Microsoft ended support for .NET 8 and .NET 9 on 2026-11-10; stay on 1.8.0 for net8.0). New API: FromSums and FromCenteredSums (fit from summary statistics, no stored points), ToJson/FromJson (camelCase, schemaVersion 1), and Log10PValue (finite when PValue underflows). Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
+		<PackageReleaseNotes>2.1.0: minor version, new API, no breaking changes. SlopeComparisons compares linearized slopes across two or more fits (pairwise or overall variance pooling, Log10PValue, confidence intervals, Holm / Benjamini-Hochberg / Benjamini-Yekutieli adjustment). OutOfDomainPoints.Drop and ExcludedPointCount omit and count points a curve cannot transform. CurveTransform matches custom curves by name. StackedRegression fits curves; JSON gains optional curve, curveName and excludedPointCount (schemaVersion stays 1). Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
 		<IncludeSymbols>true</IncludeSymbols>
 		<!-- Modern symbol package format -->
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>

@@ -4,6 +4,15 @@ All notable changes to `LinearRegression.Pvalues`. Dates are release or version-
 The NuGet package carries the same notes in its README. The git history has notes on every small change.
 
 ## [Unreleased]
+No unreleased features
+
+## [2.1.0] - 2026-12-17
+
+Minor version (semantic versioning): adds new public API (`SlopeComparisons` with pairwise and overall
+pooling, `Log10PValue`, confidence intervals, and Holm / Benjamini-Hochberg / Benjamini-Yekutieli
+adjustment; `OutOfDomainPoints.Drop` and `ExcludedPointCount`; named `CurveTransform` matching; and
+curve fits on `StackedRegression` with backward-compatible JSON `curve`, `curveName` and
+`excludedPointCount`) with no breaking changes.
 
 ### Added
 - `OutOfDomainPoints` on `RegressionPvalue` and `RegressionQValue` constructors (and on later `Add`): `Include` (default) still stores a point whose transformed x or y is not finite, counts it in `N`, and lets it poison the fit. `Drop` omits that point. `ExcludedPointCount` is how many were omitted, so `N + ExcludedPointCount` is the number of points offered at construction. `Dec` of a dropped point is a no-op and does not reduce the count. Sums-only fits stay at 0.
@@ -359,7 +368,8 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.8.0...v2.0.0
 [1.8.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.6.0...v1.7.0
