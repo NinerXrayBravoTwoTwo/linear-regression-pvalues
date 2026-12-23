@@ -1,10 +1,13 @@
+
+**Edit Note OR Prompt**
+
 An iteration of the following markdown should become documentation in LinerRegression Data-Transforms. 
 
 This expands on the 1978 TI-59 curve fit. 
 
-Particularly the sin(x)*ln(|x| + a) data xform
+Particularly the sign(x)*ln(|x| + a) data transform 
 
---
+---
 ### Logarithmic transformations for linear regression
 
 When transforming the independent variable , there are several useful approaches. The choice depends on whether zero, negative values, and the sign of the original observations carry information.
