@@ -1,4 +1,4 @@
-# Graduate-level regression textbooks
+## Suggested Regression Textbooks
 
 1\. **Applied Linear Statistical Models** — Michael H. Kutner, Christopher J. Nachtsheim, John Neter, William Li.
   >[Library of Congress Catalog](https://search.catalog.loc.gov/instances/ebc7af4a-5606-5f64-a2a4-ead62f9d0e25?option=lccn&amp;query=2004052447)

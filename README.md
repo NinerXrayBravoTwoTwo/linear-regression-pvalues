@@ -8,6 +8,8 @@ statistics package.
 
 NuGet package: [`LinearRegression.Pvalues`](https://www.nuget.org/packages/LinearRegression.Pvalues)
 
+Statistics academic references: [docs/academic-references.md](docs/academic-references.md)
+
 ## Features
 
 - **Streaming by design** — `Regression` keeps only running sums, so points can be added, removed
