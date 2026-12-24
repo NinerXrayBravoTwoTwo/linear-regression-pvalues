@@ -21,5 +21,5 @@
 7\. **Introduction to Linear Regression Analysis 6th Edition** — Douglas C. Montgomery, Elizabeth A. Peck, G. Geoffrey Vining.
 >[Publisher – Wiley](https://www.wiley.com/en-us/shop/general-introductory-statistics/introduction-to-linear-regression-analysis-6th-edition-p-9781119578758)
 
-8\. **All of Regression** — Isabella Verdinelli, Larry Wasserman (2025).
+8\. **All of Regression** — Isabella Verdinelli, Larry Wasserman (2026).
 >[Publisher – Cambridge University Press](https://www.cambridge.org/core/books/all-of-regression/3CF84F65514446FD8311AAF469C814C5)
