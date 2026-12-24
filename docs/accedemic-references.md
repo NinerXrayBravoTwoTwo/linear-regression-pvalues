@@ -21,5 +21,8 @@
 7\. Introduction to Linear Regression Analysis — Douglas C. Montgomery, Elizabeth A. Peck, G. Geoffrey Vining.
 [Publisher – Wiley](https://www.wiley.com/)
 
-8\. All of Regression — Larry Wasserman and coauthors (2025).
+8\. All of Regression — 
+IconCite
+IconShare
+Isabella Verdinelli, Larry Wasserman (2025).
 [Publisher – Cambridge University Press](https://www.cambridge.org/core/books/all-of-regression/3CF84F65514446FD8311AAF469C814C5)
