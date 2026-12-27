@@ -22,6 +22,7 @@
 	<PropertyGroup>
 		<!-- NuGet metadata -->
 		<PackageId>LinearRegression.Pvalues</PackageId>
+		<PackageIcon>icon.png</PackageIcon>
 		<Version>2.1.0</Version>
 		<Authors>Jillian England</Authors>
 		<Company>Hyperfaceted</Company>
@@ -48,6 +49,7 @@
 
 	<ItemGroup>
 		<None Include="README.md" Pack="true" PackagePath="\" />
+		<None Include="icon.png" Pack="true" PackagePath="\" />
 	</ItemGroup>
 
 </Project>
