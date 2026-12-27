@@ -4,7 +4,8 @@ All notable changes to `LinearRegression.Pvalues`. Dates are release or version-
 The NuGet package carries the same notes in its README. The git history has notes on every small change.
 
 ## [Unreleased]
-No unreleased features
+Added
+- 2026-12-26 NuGet package icon (icon.png) and pack it into the package root.
 
 ## [2.1.0] - 2026-12-17
 
