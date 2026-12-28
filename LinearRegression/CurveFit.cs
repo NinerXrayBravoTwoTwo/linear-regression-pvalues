@@ -32,7 +32,10 @@ public enum CurveFit
 ///     The pair of transforms x′ = f(x), y′ = g(y) applied to every point before it reaches the running sums,
 ///     with optional inverses used to convert predictions back to original units. Use the built-in
 ///     <see cref="Exponential" />, <see cref="Power" /> and <see cref="Logarithmic" /> instances (or
-///     <see cref="For" />), or the public constructor for your own transforms.
+///     <see cref="For" />), the named log-offset factories (<see cref="SignedLogX" />,
+///     <see cref="SignedLogY" />, <see cref="SignedLogXY" />, <see cref="UnsignedLogX" />,
+///     <see cref="UnsignedLogY" />, <see cref="UnsignedLogXY" />), or the public constructor for your
+///     own transforms.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -53,7 +56,7 @@ public enum CurveFit
 ///     </para>
 /// </remarks>
 [Serializable]
-public sealed class CurveTransform
+public sealed partial class CurveTransform
 {
     private static double Identity(double v) => v;
 
