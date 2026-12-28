@@ -6,6 +6,7 @@ The NuGet package carries the same notes in its README. The git history has note
 ## [Unreleased]
 Added
 - 2026-12-26 NuGet package icon (icon.png) and pack it into the package root.
+- 2026-19-27 Add extened curve fit spec in docs
 
 ## [2.1.0] - 2026-12-17
 
