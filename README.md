@@ -22,6 +22,9 @@ Statistics academic references: [docs/academic-references.md](docs/academic-refe
   line (`MeanResponseInterval`) and a prediction interval for a new observation, margin of error for the mean of x or y.
 - **Curve fits** — exponential (y = b·e^(mx)), power (y = b·x^m) and logarithmic (y = b + m·ln x), or your own
   transforms, after the TI-59 ST-12 program: enter raw (x, y), get b, m and predictions back in original units.
+  Named log-offset factories (`SignedLogX`/`Y`/`XY`, `UnsignedLogX`/`Y`/`XY`) admit 0 on the signed map
+  and `w ≥ 0` on the unsigned map
+  ([docs/MATH.md](docs/MATH.md#curve-fits-exponential-power-logarithmic)).
   A point outside the transform's domain can be dropped (`OutOfDomainPoints.Drop`) instead of poisoning the fit;
   `ExcludedPointCount` is how many were left out. Custom transforms can be matched by `CurveTransform.Name`.
 - **Point ids** — optionally tag each (x, y) with a string id that stays aligned with the data.
@@ -129,6 +132,8 @@ stream.Dec(3, 6.2);                               // re-enter the raw pair to re
 var custom = new CurveTransform(x: null, y: v => 1 / v, inverseY: v => 1 / v);   // your own g(y) and its inverse
 var recip = new Regression(census, custom);
 
+var offset = new RegressionPvalue(census, CurveTransform.SignedLogY(0.5));   // named log-offset; CurveB is the linearized intercept
+
 // 6. Residuals and diagnostics: one record per stored point, in DataPoints order, for a residual-vs-x plot
 //    and for flagging outliers (|Studentized| > 2), high leverage (Leverage > 4/n) and influence (Cook's D > 4/n).
 foreach (var pt in pr.Residuals())
@@ -209,6 +214,7 @@ arguments are methods.
 | `Regression(CurveFit)`, `Regression(CurveTransform)`, `Regression(IEnumerable<(double x, double y)>, CurveFit)`, `Regression(IEnumerable<(double x, double y)>, CurveTransform)` | constructors | curve fit on raw points; `Add`/`Dec` then take raw x, y and apply the transform. `CurveFit.Custom` throws `ArgumentOutOfRangeException` (use a `CurveTransform`) |
 | `Curve`, `Transform` | properties | the `CurveFit` (Linear unless chosen) and its `CurveTransform`. With a curve, every other statistic (sums, means, min/max, `Slope`, `YIntercept`, `Correlation`, `RSquared`) describes the **linearized** fit, e.g. on (x, ln y) |
 | `CurveB`, `CurveM` | properties | b and m of the curve in original form: `CurveB` = e^`YIntercept` for Exponential and Power, else `YIntercept`; `CurveM` = `Slope` |
+| `CurveTransform.SignedLogX/Y/XY(double a)`, `UnsignedLogX/Y/XY(double a)` | static methods | named `CurveFit.Custom` log-offset transforms. Signed: `a > 0`, domain every finite value (0 and negatives included). Unsigned: `a ≥ 0`, domain `w ≥ 0`; NaN for `w < 0`, for `w = 0` when `a = 0`, and inverse NaN when `z < ln a`. `Name` is `signed-log-y(a=0.5)` / `unsigned-log-xy(a=0)` (invariant culture; −0 written as 0). Invalid `a` throws `ArgumentOutOfRangeException` (signed: `a ≤ 0` or non-finite; unsigned: `a < 0` or non-finite). `CurveB` is `YIntercept` (linearized), not e^`YIntercept`; use `PredictY` / `PredictX` for original units. See [docs/MATH.md](docs/MATH.md#curve-fits-exponential-power-logarithmic) |
 | `PredictY(double x)`, `PredictX(double y)` | methods | prediction in original units (TI's x→y′ and y→x′). NaN when the fit is undefined, the value is outside the transform's domain, a custom transform has no inverse, the slope is 0 (`PredictX`) or the result is not finite. Also work with no curve (plain line) |
 | `ToString()` | method | one-line summary |
 

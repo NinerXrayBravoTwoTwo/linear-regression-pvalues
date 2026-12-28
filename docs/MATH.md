@@ -357,6 +357,49 @@ transforms match when both names are non-empty and ordinally equal, and otherwis
 object. A custom transform never matches a built-in curve, even if its name is `Exponential`. `==` remains
 reference equality.
 
+**Log-offset transforms.** Six named factories apply a log with an offset $a$, so a coordinate of 0 (and, for
+the signed form, a negative coordinate) can enter the fit. Each returns a named `CurveFit.Custom` transform.
+
+Signed, $a > 0$:
+
+$$
+T_a(w) = \operatorname{sign}(w)\ln\bigl(1 + |w|/a\bigr), \qquad
+T_a^{-1}(z) = \operatorname{sign}(z)\,a\,(e^{|z|} - 1).
+$$
+
+$T_a$ is defined for every finite $w$, including 0 and negatives. It is continuous and $C^1$ at 0, with slope
+$1/a$. Near 0, $T_a(w) \sim w/a$; for large $|w|$, $T_a(w) \sim \operatorname{sign}(w)(\ln|w| - \ln a)$. It is
+odd: $T_a(-w) = -T_a(w)$. $\pm 0$ maps to $+0$. A non-finite $w$, or an inverse whose result is not finite, is
+NaN.
+
+The nearby map $\operatorname{sign}(w)\ln(|w| + a)$ is not used: at $w = 0$ it jumps by $2|\ln a|$ when
+$a \ne 1$, and it is not invertible across 0.
+
+Unsigned, $a \ge 0$: $\ln(w + a)$ on $w \ge 0$, inverse $e^z - a$. The forward map is NaN for $w < 0$, for
+$w = 0$ when $a = 0$, and for a non-finite $w$. The inverse is NaN when $z < \ln a$ (the result would be
+negative), when $z$ is not finite, or when $e^z$ is not finite. $a = 0$ is the standard $\ln w$ on $w > 0$.
+Out-of-domain values follow the `OutOfDomainPoints` Include/Drop rules above.
+
+Axis mapping: `SignedLogX` / `UnsignedLogX` transform $x$ only (like Logarithmic); `SignedLogY` /
+`UnsignedLogY` transform $y$ only (like Exponential); `SignedLogXY` / `UnsignedLogXY` transform both axes
+with the same $a$ (like Power).
+
+Precision: the signed map uses `double.LogP1` and `double.ExpM1` (.NET 10) so $|w| \ll a$ keeps its digits.
+A port that writes `Math.Log(1 + u)` or `Math.Exp(z) - 1` loses that precision.
+
+`CurveB`: these are `CurveFit.Custom` transforms, so `CurveB` equals `YIntercept` (the linearized intercept),
+not $e^a$. Use `PredictY` / `PredictX` for original units.
+
+Names: `signed-log-x(a=…)`, `signed-log-y(a=…)`, `signed-log-xy(a=…)`, `unsigned-log-x(a=…)`,
+`unsigned-log-y(a=…)`, `unsigned-log-xy(a=…)`. The offset is written with invariant culture; $-0$ is written
+as $0$, so `SignedLogY(0.5)` and `SignedLogY(0.50)` share `signed-log-y(a=0.5)`, and `UnsignedLogXY(0)` is
+`unsigned-log-xy(a=0)`. `IsCompatibleWith`, `SlopeComparisons` and `StackedRegression` therefore require the
+same mode, axis and $a$. Invalid $a$ throws `ArgumentOutOfRangeException`: signed, $a \le 0$ or not finite
+(including $-0$); unsigned, $a < 0$ or not finite. Unsigned $-0$ is accepted and named as $a=0$.
+
+`ToJson` on a fit that uses one of these transforms throws `InvalidOperationException`, the same as any other
+custom transform.
+
 **Add and Dec.** `Add` and `Dec` take raw values and apply the transform, so removing a point re-applies the same
 mapping, as on the calculator. On `RegressionPvalue`, `Add` appends the (linearized) point to `DataPoints` and
 `Dec` removes one matching stored occurrence, so every point-based result (p-values, intervals, residuals) matches

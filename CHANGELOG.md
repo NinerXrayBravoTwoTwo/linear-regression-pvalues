@@ -6,8 +6,9 @@ The NuGet package carries the same notes in its README. The git history has note
 ## [Unreleased]
 Added
 - 2026-12-26 NuGet package icon (icon.png) and pack it into the package root.
-- 2026-19-27 Add extened curve fit spec in docs
+- 2026-12-27 Add extended curve fit spec in docs
 - Named log-offset `CurveTransform` factories: `SignedLogX`, `SignedLogY`, `SignedLogXY` (`a > 0`, sign-preserving `LogP1`/`ExpM1`) and `UnsignedLogX`, `UnsignedLogY`, `UnsignedLogXY` (`a ≥ 0`, `ln(w + a)` on `w ≥ 0`). Each is a named `CurveFit.Custom` transform whose `Name` carries the mode, axis and canonical offset, so `IsCompatibleWith`, `SlopeComparisons` and `StackedRegression` require the same transform. Invalid `a` throws `ArgumentOutOfRangeException`. Unsigned values outside `w ≥ 0` become `NaN`, so `OutOfDomainPoints.Drop` / `Include` apply. `CurveB` stays the linearized intercept. Built-in curves, `CurveFit` and `ToJson` on custom transforms are unchanged.
+- Document the named log-offset `CurveTransform` factories in `docs/MATH.md`, the README API table and `docs/API-MAP.md`.
 
 ## [2.1.0] - 2026-12-17
 

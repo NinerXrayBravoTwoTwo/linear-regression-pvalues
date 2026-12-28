@@ -19,7 +19,7 @@ not match the expected shape).
 | The same, plus slope/intercept tests, intervals, residuals, stored points or ids | `RegressionPvalue` (adds to `Regression`) |
 | Summary statistics only (raw sums, or centred moments), plus inference, points not kept | `RegressionPvalue.FromSums` / `FromCenteredSums` |
 | The slope p-value adjusted within a family of tests | `RegressionQValue` (adds to `RegressionPvalue`) |
-| Exponential, power, logarithmic or custom-transform fit | any of the above with a `CurveFit` or `CurveTransform` argument |
+| Exponential, power, logarithmic, log-offset or custom-transform fit | any of the above with a `CurveFit` or `CurveTransform` argument |
 | Leave out points a curve cannot transform (instead of a NaN fit) | `OutOfDomainPoints.Drop` on a `RegressionPvalue` constructor; read `ExcludedPointCount` |
 | Compare linearized slopes across 2 or more fits, or test that they are all equal | `SlopeComparisons` |
 | Several independent lines or curves at different Z levels, on one shared x-grid, as JSON | `StackedRegression.Fit` |
@@ -77,8 +77,18 @@ Use `RegressionPvalue` instead if you need p-values, intervals, residuals, or th
 the forward/inverse transforms (`Linear`, `Exponential`, `Power`, `Logarithmic`, `For(curve)`).
 Pass either to a constructor of `Regression`, `RegressionPvalue` or `RegressionQValue`.
 
+Named log-offset factories, each a `CurveFit.Custom` transform: `SignedLogX(a)`, `SignedLogY(a)`,
+`SignedLogXY(a)` (`a > 0`; every finite value, including 0 and negatives) and `UnsignedLogX(a)`,
+`UnsignedLogY(a)`, `UnsignedLogXY(a)` (`a ≥ 0`; `w ≥ 0`, NaN otherwise, and inverse NaN when
+`z < ln a`). X transforms x only, Y transforms y only, XY transforms both with the same `a`.
+`Name` is `signed-log-y(a=0.5)` / `unsigned-log-xy(a=0)` (invariant culture; −0 written as 0), so
+`IsCompatibleWith` requires the same mode, axis and `a`. Invalid `a` throws
+`ArgumentOutOfRangeException`. `CurveB` stays `YIntercept`. Formulas:
+[MATH.md](MATH.md#curve-fits-exponential-power-logarithmic).
+
 `CurveTransform.Name` is `Linear`, `Exponential`, `Power` or `Logarithmic` for those built-ins, the
-string passed to the named custom constructor, or `""` when the custom transform is unnamed.
+canonical log-offset name above, the string passed to the named custom constructor, or `""` when
+the custom transform is unnamed.
 `IsCompatibleWith` is the slope-comparison rule: same built-in `CurveFit`, or the same non-empty
 custom name (ordinal). An unnamed custom transform matches only that instance. It is not `Equals`.
 
