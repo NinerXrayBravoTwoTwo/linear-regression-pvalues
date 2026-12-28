@@ -59,20 +59,20 @@ public class SlopeStandardErrorTests
         }
     }
 
-    public static TheoryData<List<(double x, double y)>> InvalidData => new()
+    public static TheoryData<double[], double[]> InvalidData => new()
     {
-        new List<(double x, double y)>(),
-        new List<(double x, double y)> { (1, 2), (2, 3) },
-        new List<(double x, double y)> { (2, 1), (2, 2), (2, 3) },
-        new List<(double x, double y)> { (1, 1), (2, double.NaN), (3, 3) },
-        new List<(double x, double y)> { (1, 1), (2, 2), (double.PositiveInfinity, 3) }
+        { [], [] },
+        { [1, 2], [2, 3] },
+        { [2, 2, 2], [1, 2, 3] },
+        { [1, 2, 3], [1, double.NaN, 3] },
+        { [1, 2, double.PositiveInfinity], [1, 2, 3] }
     };
 
     [Theory]
     [MemberData(nameof(InvalidData))]
-    public void InvalidData_NaN_NeverThrows(List<(double x, double y)> data)
+    public void InvalidData_NaN_NeverThrows(double[] xs, double[] ys)
     {
-        var r = new RegressionPvalue(data);
+        var r = new RegressionPvalue(xs, ys);
         Assert.True(double.IsNaN(r.SlopeStandardError));
         Assert.True(double.IsNaN(r.ConfidenceIntervalPlus().StandardError));
     }

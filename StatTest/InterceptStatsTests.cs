@@ -206,20 +206,20 @@ public class InterceptStatsTests
         AssertRelative(Math.Sqrt(0.8 / 5), r.InterceptStandardError, 1e-12);
     }
 
-    public static TheoryData<List<(double x, double y)>> InvalidData => new()
+    public static TheoryData<double[], double[]> InvalidData => new()
     {
-        new List<(double x, double y)>(),
-        new List<(double x, double y)> { (1, 2), (2, 3) },                       // n < 3
-        new List<(double x, double y)> { (2, 1), (2, 2), (2, 3) },               // no variation in x
-        new List<(double x, double y)> { (1, 1), (2, double.NaN), (3, 3) },      // NaN
-        new List<(double x, double y)> { (1, 1), (2, 2), (double.PositiveInfinity, 3) } // infinity
+        { [], [] },                                                              // empty
+        { [1, 2], [2, 3] },                                                      // n < 3
+        { [2, 2, 2], [1, 2, 3] },                                                // no variation in x
+        { [1, 2, 3], [1, double.NaN, 3] },                                       // NaN
+        { [1, 2, double.PositiveInfinity], [1, 2, 3] }                           // infinity
     };
 
     [Theory]
     [MemberData(nameof(InvalidData))]
-    public void InvalidData_AllNaN_NeverThrows(List<(double x, double y)> data)
+    public void InvalidData_AllNaN_NeverThrows(double[] xs, double[] ys)
     {
-        var r = new RegressionPvalue(data);
+        var r = new RegressionPvalue(xs, ys);
         Assert.True(double.IsNaN(r.InterceptStandardError));
         Assert.True(double.IsNaN(r.InterceptPValue));
         var (lo, hi) = r.InterceptConfidenceInterval();
