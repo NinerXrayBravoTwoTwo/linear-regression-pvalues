@@ -22,7 +22,6 @@ namespace LinearRegression;
 ///     are the exception: they store no points. Inference then uses <see cref="Regression.N" /> and a residual
 ///     sum of squares computed from the centred moments. Per-point results stay empty.
 /// </remarks>
-[Serializable]
 public partial class RegressionPvalue : Regression
 {
     /// <summary>
