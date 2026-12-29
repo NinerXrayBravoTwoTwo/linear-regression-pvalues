@@ -7,6 +7,7 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ### Removed
 - `[Serializable]` removed from `CurveTransform`, `DoubleDouble`, `Regression` and `RegressionPvalue`. It only applied to legacy binary serialization (`BinaryFormatter`, removed in .NET 9). JSON `ToJson`/`FromJson` is unchanged.
+- `docs/design-curve-fit-extension.md`. The spec shipped in 2.2.0; the log-offset rationale and prior work are now in `docs/MATH.md`.
 
 ## [2.2.0] - 2026-12-28
 
