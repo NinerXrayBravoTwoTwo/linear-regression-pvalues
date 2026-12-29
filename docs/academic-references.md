@@ -23,3 +23,9 @@
 
 8. **All of Regression** — Isabella Verdinelli, Larry Wasserman (2026).
 >[Publisher – Cambridge University Press](https://www.cambridge.org/core/books/all-of-regression/3CF84F65514446FD8311AAF469C814C5)
+9. **Breiman, Leo (1996). "Stacked Regressions." Machine Learning 24, 49–64**
+>[Publisher – Springer](https://doi.org/10.1007/BF00117832)
+10. **Cleveland, William S. (1993). Visualizing Data. Hobart Press. ISBN 0-9634884-0-6**
+>[Publisher – Hobart Press](https://www.amazon.com/Visualizing-Data-William-S-Cleveland/dp/0963488406)
+11. **Hastie, Trevor & Tibshirani, Robert (1993). "Varying-Coefficient Models." Journal of the Royal Statistical Society, Series B 55(4), 757–796 (including the discussion).**
+>[Publisher – JSTOR]( https://doi.org/10.1111/j.2517-6161.1993.tb01939.x)
