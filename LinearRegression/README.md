@@ -325,6 +325,9 @@ Non-finite numbers become JSON `null`. Slope tests use the linearized slope.
 | `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
+- **Version 2.2.0:  December 28, 2026** (new API, no breaking changes):
+- Named log-offset `CurveTransform` factories: `SignedLogX`, `SignedLogY`, `SignedLogXY` (`a > 0`, every finite value including 0 and negatives) and `UnsignedLogX`, `UnsignedLogY`, `UnsignedLogXY` (`a ≥ 0`, `w ≥ 0`). Each is a named `CurveFit.Custom` transform; `Name` carries the mode, axis and canonical offset, so `IsCompatibleWith`, `SlopeComparisons` and `StackedRegression` require the same transform. Invalid `a` throws `ArgumentOutOfRangeException`. `CurveB` stays the linearized intercept. Documented in `docs/MATH.md`, the README API table and `docs/API-MAP.md`.
+- NuGet package icon (`icon.png`).
 - **Version 2.1.0:  December 17, 2026** (new API, no breaking changes):
 - New `SlopeComparisons`: compare linearized slopes across two or more fits that share a curve, including sums-only fits. Pairwise or overall variance pooling, `Log10PValue`, a confidence interval, and optional Holm, Benjamini-Hochberg or Benjamini-Yekutieli adjustment, plus an ANCOVA homogeneity-of-slopes F test.
 - `OutOfDomainPoints.Drop` omits a point whose transformed x or y is not finite, instead of counting it and poisoning the fit. `ExcludedPointCount` is how many were omitted. `Include` stays the default.
