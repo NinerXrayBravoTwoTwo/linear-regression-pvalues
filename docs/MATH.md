@@ -363,17 +363,17 @@ the signed form, a negative coordinate) can enter the fit. Each returns a named 
 Signed, $a > 0$:
 
 $$
-T_a(w) = \operatorname{sign}(w)\ln\bigl(1 + |w|/a\bigr), \qquad
-T_a^{-1}(z) = \operatorname{sign}(z)\,a\,(e^{|z|} - 1).
+T_a(w) = \mathop{\mathrm{sign}}(w)\ln\bigl(1 + |w|/a\bigr), \qquad
+T_a^{-1}(z) = \mathop{\mathrm{sign}}(z)\,a\,(e^{|z|} - 1).
 $$
 
 $T_a$ is defined for every finite $w$, including 0 and negatives. It is continuous and $C^1$ at 0, with slope
-$1/a$. Near 0, $T_a(w) \sim w/a$; for large $|w|$, $T_a(w) \sim \operatorname{sign}(w)(\ln|w| - \ln a)$. It is
+$1/a$. Near 0, $T_a(w) \sim w/a$; for large $|w|$, $T_a(w) \sim \mathop{\mathrm{sign}}(w)(\ln|w| - \ln a)$. It is
 odd: $T_a(-w) = -T_a(w)$. $\pm 0$ maps to $+0$. A non-finite $w$, or an inverse whose result is not finite, is
-NaN. At $a = 1$, $T_a(w) = \operatorname{sign}(w)\ln(1 + |w|)$; at $a = 0.5$,
-$T_a(w) = \operatorname{sign}(w)\ln(1 + 2|w|)$.
+NaN. At $a = 1$, $T_a(w) = \mathop{\mathrm{sign}}(w)\ln(1 + |w|)$; at $a = 0.5$,
+$T_a(w) = \mathop{\mathrm{sign}}(w)\ln(1 + 2|w|)$.
 
-The nearby map $\operatorname{sign}(w)\ln(|w| + a)$ is not used. As $w \to 0^+$ it tends to $\ln a$; as
+The nearby map $\mathop{\mathrm{sign}}(w)\ln(|w| + a)$ is not used. As $w \to 0^+$ it tends to $\ln a$; as
 $w \to 0^-$ it tends to $-\ln a$. Unless $a = 1$, that is a jump of $2|\ln a|$ at 0. For $a = 0.5$, a small
 positive $w$ maps near $-0.693$ (the sign flips) and a small negative $w$ maps near $+0.693$, so the map is
 not monotonic and has no inverse across 0. For $a > 1$ it also leaves a gap $(-\ln a, \ln a)$ that no data
@@ -384,17 +384,18 @@ $\ln(|w| + a) - \ln a = \ln(1 + |w|/a)$. Subtracting a constant only shifts the 
 the slope, so nothing statistical is lost on one side, and the jump disappears. The result is
 $T_a(0) = 0$, odd, strictly increasing, continuous and $C^1$ with slope $1/a$ at 0 from both sides. Near 0
 it is linear ($\approx w/a$); far out it is logarithmic
-($\approx \operatorname{sign}(w)(\ln|w| - \ln a)$). The inverse is the closed form
-$\operatorname{sign}(z)\,a\,(e^{|z|} - 1)$. This is exactly the `LogP1`/`ExpM1` form, so the cure for the
+($\approx \mathop{\mathrm{sign}}(w)(\ln|w| - \ln a)$). The inverse is the closed form
+$\mathop{\mathrm{sign}}(z)\,a\,(e^{|z|} - 1)$. This is exactly the `LogP1`/`ExpM1` form, so the cure for the
 discontinuity is also the cure for precision loss when $|w| \ll a$. The offset $a$ is the scale where the
 transform switches from linear to logarithmic behaviour ($|w| \approx a$).
 
 **Prior work.** This is the John & Draper (1980) log-modulus transform
-$\operatorname{sign}(y)\ln(|y| + 1)$ applied to $w/a$ ($a = 1$ gives it exactly). John, J. A. & Draper, N. R.
-(1980), "An Alternative Family of Transformations", Journal of the Royal Statistical Society, Series C
-(Applied Statistics) 29(2), 190–197, https://doi.org/10.2307/2986305. A common alternative is
-$\operatorname{asinh}(w/a)$, also odd, $\sim w/a$ near 0 and
-$\sim \operatorname{sign}(w)\ln(2|w|/a)$ far out. Log-modulus was chosen because its inverse is elementary
+$\mathop{\mathrm{sign}}(y)\ln(|y| + 1)$ applied to $w/a$ ($a = 1$ gives it exactly).
+- John, J. A. & Draper, N. R. (1980), "An Alternative Family of Transformations", Journal of the Royal Statistical Society, Series C
+(Applied Statistics) 29(2), 190–197, https://doi.org/10.2307/2986305.
+- A common alternative is
+$\mathop{\mathrm{asinh}}(w/a)$, also odd, $\sim w/a$ near 0 and
+$\sim \mathop{\mathrm{sign}}(w)\ln(2|w|/a)$ far out. Log-modulus was chosen because its inverse is elementary
 and the unsigned form $\ln(w + a)$ on $w \ge 0$ stays consistent with it.
 
 Unsigned, $a \ge 0$: $\ln(w + a)$ on $w \ge 0$, inverse $e^z - a$. The forward map is NaN for $w < 0$, for
