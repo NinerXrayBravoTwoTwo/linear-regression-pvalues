@@ -55,7 +55,6 @@ public enum CurveFit
 ///     <see cref="Name" />.
 ///     </para>
 /// </remarks>
-[Serializable]
 public sealed partial class CurveTransform
 {
     private static double Identity(double v) => v;

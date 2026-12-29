@@ -34,7 +34,6 @@
 ///     still accumulated alongside for the public properties; the textbook raw-sum formulas are used only as a
 ///     fallback (see <see cref="IsStreamingValid" />).
 /// </remarks>
-[Serializable]
 public partial class Regression
 {
     /// <summary>

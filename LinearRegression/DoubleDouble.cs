@@ -5,7 +5,6 @@ namespace LinearRegression;
 ///     Welford downdate (<see cref="Regression.Dec(double, double)" />) can remove a point exactly enough even when that
 ///     point dominated the sums. Error-free transforms: Knuth TwoSum and an FMA-based TwoProduct.
 /// </summary>
-[Serializable]
 internal readonly struct DoubleDouble
 {
     public readonly double Hi;
