@@ -4,11 +4,21 @@ All notable changes to `LinearRegression.Pvalues`. Dates are release or version-
 The NuGet package carries the same notes in its README. The git history has notes on every small change.
 
 ## [Unreleased]
-Added
-- 2026-12-26 NuGet package icon (icon.png) and pack it into the package root.
-- 2026-12-27 Add extended curve fit spec in docs
+
+## [2.2.0] - 2026-12-28
+
+Minor version (semantic versioning): adds new public API (named log-offset `CurveTransform`
+factories `SignedLogX`, `SignedLogY`, `SignedLogXY`, `UnsignedLogX`, `UnsignedLogY` and
+`UnsignedLogXY`) with no breaking changes.
+
+### Added
+- NuGet package icon (`icon.png`), packed into the package root.
+- Extended curve-fit spec in the docs.
 - Named log-offset `CurveTransform` factories: `SignedLogX`, `SignedLogY`, `SignedLogXY` (`a > 0`, sign-preserving `LogP1`/`ExpM1`) and `UnsignedLogX`, `UnsignedLogY`, `UnsignedLogXY` (`a ≥ 0`, `ln(w + a)` on `w ≥ 0`). Each is a named `CurveFit.Custom` transform whose `Name` carries the mode, axis and canonical offset, so `IsCompatibleWith`, `SlopeComparisons` and `StackedRegression` require the same transform. Invalid `a` throws `ArgumentOutOfRangeException`. Unsigned values outside `w ≥ 0` become `NaN`, so `OutOfDomainPoints.Drop` / `Include` apply. `CurveB` stays the linearized intercept. Built-in curves, `CurveFit` and `ToJson` on custom transforms are unchanged.
 - Document the named log-offset `CurveTransform` factories in `docs/MATH.md`, the README API table and `docs/API-MAP.md`.
+
+### Changed
+- Invalid-data theories are xUnit-serializable, so the discovery count equals the execution count.
 
 ## [2.1.0] - 2026-12-17
 
@@ -372,7 +382,8 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.8.0...v2.0.0
 [1.8.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.7.0...v1.8.0

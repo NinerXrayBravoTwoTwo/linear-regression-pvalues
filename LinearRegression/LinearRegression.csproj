@@ -23,7 +23,7 @@
 		<!-- NuGet metadata -->
 		<PackageId>LinearRegression.Pvalues</PackageId>
 		<PackageIcon>icon.png</PackageIcon>
-		<Version>2.1.0</Version>
+		<Version>2.2.0</Version>
 		<Authors>Jillian England</Authors>
 		<Company>Hyperfaceted</Company>
 		<Copyright>Copyright © Jillian England 2001–2026</Copyright>
@@ -36,7 +36,7 @@
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<!-- Matches LICENSE (GNU AGPL v3); "or later" per Jill, 2026-11-20. Was LGPL-3.0-or-later. -->
 		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
-		<PackageReleaseNotes>2.1.0: minor version, new API, no breaking changes. SlopeComparisons compares linearized slopes across two or more fits (pairwise or overall variance pooling, Log10PValue, confidence intervals, Holm / Benjamini-Hochberg / Benjamini-Yekutieli adjustment). OutOfDomainPoints.Drop and ExcludedPointCount omit and count points a curve cannot transform. CurveTransform matches custom curves by name. StackedRegression fits curves; JSON gains optional curve, curveName and excludedPointCount (schemaVersion stays 1). Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
+		<PackageReleaseNotes>2.2.0: minor version, new API, no breaking changes. Named log-offset CurveTransform factories: SignedLogX/Y/XY (a > 0, sign-preserving LogP1/ExpM1) and UnsignedLogX/Y/XY (a ≥ 0, ln(w + a) on w ≥ 0). Each is a named CurveFit.Custom transform whose Name carries the mode, axis and canonical offset. Invalid a throws ArgumentOutOfRangeException. The package also ships icon.png. Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
 		<IncludeSymbols>true</IncludeSymbols>
 		<!-- Modern symbol package format -->
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
