@@ -43,7 +43,6 @@ Statistics academic references: [docs/academic-references.md](docs/academic-refe
   compares linearized slopes between levels (adjacent-pair t-test and overall homogeneity-of-slopes F test).
 - **No exceptions for ordinary bad data** — undefined results come back as `double.NaN`; the few
   exceptions are listed in the API overview.
-- `Regression` and `RegressionPvalue` are marked `[Serializable]`.
 
 ## Installation
 

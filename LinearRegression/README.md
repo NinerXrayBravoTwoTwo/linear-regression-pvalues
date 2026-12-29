@@ -38,7 +38,6 @@ Source: <https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues>
   compares linearized slopes between levels (adjacent-pair t-test and overall homogeneity-of-slopes F test).
 - **No exceptions for ordinary bad data** — undefined results come back as `double.NaN`; the few
   exceptions are listed in the API overview.
-- `Regression` and `RegressionPvalue` are marked `[Serializable]`.
 
 ## Installation
 
