@@ -1,0 +1,4 @@
+{
+  "baseInstall": "curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh && sudo bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet && sudo ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet",
+  "install": "dotnet restore"
+}
