@@ -10,7 +10,7 @@ Existing 2.2.0 behaviour is defined in `LinearRegression/CurveTransformLogOffset
 
 `CurveTransform.SignedLogXY(double a)` and `UnsignedLogXY(double a)` apply one offset $a$ to both axes. $T_a$ (signed) and $\ln(w + a)$ (unsigned) are nearly linear for $|w| \ll a$ and nearly logarithmic for $|w| \gg a$. The offset is the scale at which that bend sits. When the two axes have different magnitudes, one shared $a$ puts the bend in a different place on each axis.
 
-Example from the issue: Ncpv (plaque-volume change) can be negative and is typically larger in magnitude; Cac (calcium score) is $\ge 0$ and lives on a smaller scale. `SignedLogXY(a)` or `UnsignedLogXY(a)` cannot put a suitable bend on both. Single-axis factories (`SignedLogX`/`Y`, `UnsignedLogX`/`Y`) transform one coordinate, so they are already free of this coupling.
+Example from the issue: Ncpv (plaque-volume change) can be negative and is typically larger in magnitude; Cac (calcium score) is $\ge 0$ and lives on a smaller scale. `SignedLogXY(a)` or `UnsignedLogXY(a)` cannot put a suitable bend on both. Single-axis factories (`SignedLogX`/`Y`, `UnsignedLogX`/`Y`) transform one coordinate, so they are already free of this coupling. A signed axis paired with a non-negative axis is covered by `SignedLogXY(ax, ay)` (see §2.1).
 
 **Scale.** The signed map depends only on the ratio $w/a$:
 
@@ -38,46 +38,44 @@ A scratch check of these identities (signed ratio form, signed and unsigned roun
 
 ## 2. Public API
 
-Keep the six 2.2.0 factories. Add two-argument overloads for the same-mode XY case, a small immutable offset value, and one mixed-mode factory.
+Keep the six 2.2.0 factories. Add two-argument overloads only:
 
 ```csharp
-public readonly struct LogOffset
-{
-    public static LogOffset Signed(double a);
-    public static LogOffset Unsigned(double a);
-}
-
 public static partial class CurveTransform
 {
     public static CurveTransform SignedLogXY(double ax, double ay);
     public static CurveTransform UnsignedLogXY(double ax, double ay);
-    public static CurveTransform LogXY(LogOffset x, LogOffset y);
 }
 ```
 
-`LogOffset` is a `readonly struct` with no public constructor, no public fields, and no public properties. Callers build one only through `Signed` or `Unsigned`. `default(LogOffset)` is signed with offset $0$, which is invalid; `LogXY` rejects it.
+Both axes of a two-axis fit share one mode: signed on both, or unsigned on both. Each axis has its own offset. Single-axis factories stay one-offset: they have nothing to split.
 
-**Why this shape.** Two-argument overloads match the existing `SignedLogXY` / `UnsignedLogXY` names, so the common same-mode call stays a pair of doubles. Mixed signed/unsigned cannot be expressed by those overloads. Four extra mixed factories would grow the surface; a mode flag pair would be easy to mis-order. One `LogOffset` type plus `LogXY` covers mixed mode and, when both sides share a mode, produces the same transform as the matching XY overload. Single-axis factories stay one-offset: they have nothing to split.
-
-`SignedLogXY(a, a)` is allowed and is the same transform as `SignedLogXY(a)` (same `Name`, same maps). Same for unsigned. `LogXY(LogOffset.Signed(ax), LogOffset.Signed(ay))` is the same transform as `SignedLogXY(ax, ay)`. Same for unsigned. `LogXY` with one signed side and one unsigned side is the mixed transform.
+`SignedLogXY(a, a)` is allowed and is the same transform as `SignedLogXY(a)` (same `Name`, same maps). Same for unsigned.
 
 **Validation** (throw `ArgumentOutOfRangeException`; ordinary bad data still returns NaN):
 
 | Call | Parameter | Rule (same as 2.2.0) |
 |---|---|---|
-| `Signed(a)` | `a` | finite and $a > 0$; $-0$ is rejected |
-| `Unsigned(a)` | `a` | finite and $a \ge 0$; $-0$ is accepted and treated as $0$ |
-| `SignedLogXY(ax, ay)` | `ax`, then `ay` | signed rule on each |
-| `UnsignedLogXY(ax, ay)` | `ax`, then `ay` | unsigned rule on each |
-| `LogXY(x, y)` | `x`, then `y` | each side's own rule, including `default(LogOffset)` |
+| `SignedLogXY(ax, ay)` | `ax`, then `ay` | finite and $> 0$; $-0$ is rejected |
+| `UnsignedLogXY(ax, ay)` | `ax`, then `ay` | finite and $\ge 0$; $-0$ is accepted and treated as $0$ |
 
-Validate left to right and throw on the first bad argument, naming that parameter (`ax` / `ay`, or `x` / `y`). Messages stay the 2.2.0 sentences, with the parameter name substituted: signed, "must be a finite value strictly greater than 0"; unsigned, "must be a finite value greater than or equal to 0".
+Validate left to right and throw on the first bad argument, naming that parameter (`ax` or `ay`). Messages stay the 2.2.0 sentences, with the parameter name substituted: signed, "must be a finite value strictly greater than 0"; unsigned, "must be a finite value greater than or equal to 0".
 
 The existing one-argument factories keep parameter name `a`.
 
+### 2.1 Rejected: mixed modes
+
+Mixed signed/unsigned axes are out of this API. On $w \ge 0$,
+
+$$
+\ln\bigl(1 + w/a\bigr) = \ln(w + a) - \ln a,
+$$
+
+so the signed map $T_a(w)$ and the unsigned map $\ln(w + a)$ differ only by the constant $\ln a$. That constant shifts the intercept. Slope and slope p-value stay the same. `SignedLogXY(ax, ay)` already covers a signed axis paired with a non-negative axis, including Ncpv vs Cac. A mixed-mode factory would add a type and a name scheme only for unsigned's NaN-on-negative guard, and would make results harder to interpret.
+
 ## 3. Forward maps, inverses, domain
 
-Each axis uses its own mode and offset. The 2.2.0 maps are unchanged; only the offset (and, in mixed mode, the mode) may differ between $x$ and $y$.
+Each axis uses the fit's shared mode and its own offset. The 2.2.0 maps are unchanged; only the offset may differ between $x$ and $y$.
 
 Signed, $a > 0$, every finite $w$:
 
@@ -108,7 +106,7 @@ Formatting of every offset token is the 2.2.0 rule: map $-0$ to $+0$, then `ToSt
 
 Let $\langle a\rangle$ be that token.
 
-**Same mode, equal offsets** (including `SignedLogXY(a)`, `SignedLogXY(a, a)`, and `LogXY` of two signed offsets with the same $a$; likewise unsigned):
+**Equal offsets** (including `SignedLogXY(a)` and `SignedLogXY(a, a)`; likewise unsigned):
 
 - `signed-log-xy(a=⟨a⟩)`
 - `unsigned-log-xy(a=⟨a⟩)`
@@ -118,26 +116,18 @@ Required equalities:
 ```text
 SignedLogXY(0.5, 0.5).Name == SignedLogXY(0.5).Name == "signed-log-xy(a=0.5)"
 UnsignedLogXY(0, 0).Name   == UnsignedLogXY(0).Name   == "unsigned-log-xy(a=0)"
-LogXY(LogOffset.Signed(0.5), LogOffset.Signed(0.5)).Name == "signed-log-xy(a=0.5)"
 ```
 
 Old and new spellings of the same transform are therefore compatible.
 
-**Same mode, unequal offsets:**
+**Unequal offsets:**
 
 - `signed-log-xy(ax=⟨ax⟩,ay=⟨ay⟩)`
 - `unsigned-log-xy(ax=⟨ax⟩,ay=⟨ay⟩)`
 
 Examples: `signed-log-xy(ax=0.5,ay=10)`, `unsigned-log-xy(ax=0,ay=10)`.
 
-**Mixed modes** (always this form, even when the two numeric offsets happen to be equal):
-
-- `log-xy(x=signed(a=⟨ax⟩),y=unsigned(a=⟨ay⟩))`
-- `log-xy(x=unsigned(a=⟨ax⟩),y=signed(a=⟨ay⟩))`
-
-Examples: `log-xy(x=signed(a=0.5),y=unsigned(a=10))`, `log-xy(x=unsigned(a=0),y=signed(a=0.5))`.
-
-These three families do not overlap each other or the six 2.2.0 names (`signed-log-x`, `signed-log-y`, `signed-log-xy`, and the unsigned counterparts). Single-axis names are unchanged.
+These names do not overlap the six 2.2.0 names (`signed-log-x`, `signed-log-y`, `signed-log-xy`, and the unsigned counterparts). Single-axis names are unchanged.
 
 The format is deterministic and parseable: a future `CurveTransform.TryFromName` could rebuild any log-offset transform from `Name` (mode, axes, offsets). That parser, and `ToJson` / `FromJson` of named log-offset fits, are **not** in 2.3.0. `ToJson` on a custom transform still throws `InvalidOperationException`.
 
@@ -145,7 +135,7 @@ The format is deterministic and parseable: a future `CurveTransform.TryFromName`
 
 `IsCompatibleWith` does not change. Built-in curves still match on `CurveFit`. Custom transforms still match when both `Name` values are non-empty and ordinally equal. `SlopeComparisons` still requires every fit to be compatible with the first. `StackedRegression.Fit` still takes one `CurveTransform` and applies it to every level.
 
-Consequence: two log-offset fits compare or stack only when both axes have the same mode and the same canonical offset. `SignedLogXY(0.5)` and `SignedLogXY(0.5, 0.5)` match. `SignedLogXY(0.5, 10)` does not match `SignedLogXY(0.5)`. A mixed name never matches a same-mode name.
+Consequence: two log-offset fits compare or stack only when both axes have the same mode and the same canonical offset. `SignedLogXY(0.5)` and `SignedLogXY(0.5, 0.5)` match. `SignedLogXY(0.5, 10)` does not match `SignedLogXY(0.5)`. `SignedLogXY(0.5, 10)` does not match `UnsignedLogXY(0.5, 10)`.
 
 Jill's existing stacked rule still holds: all members of a stacked regression use the same fit, and all transforms tagged into the fit. Per-axis offsets do not add a per-level transform.
 
@@ -160,18 +150,19 @@ Purely additive.
 - Existing factories, one-argument overloads, names, validation, maps, and `CurveFit` values stay as in 2.2.0.
 - `SignedLogXY(0.5)` keeps `Name` `signed-log-xy(a=0.5)`.
 - `ToJson` / `FromJson` behaviour is unchanged; `schemaVersion` stays 1.
-- New public surface: `LogOffset`, `SignedLogXY(ax, ay)`, `UnsignedLogXY(ax, ay)`, `LogXY(x, y)`.
+- New public surface: `SignedLogXY(ax, ay)`, `UnsignedLogXY(ax, ay)`.
 - Semver: **2.3.0**.
 
 ## 8. Test plan (later implementation)
 
-- Equal-offset name equality: `SignedLogXY(0.5, 0.5).Name == SignedLogXY(0.5).Name`; same for unsigned, for `0.50`, and for `LogXY` of two equal same-mode offsets. `UnsignedLogXY(-0.0, -0.0).Name == "unsigned-log-xy(a=0)"`.
-- Unequal and mixed names match the strings in §4, including invariant formatting of a value such as `1e-10` (`1E-10` on .NET 10).
-- Per-axis round trips: signed $x$ and $y$ independently; unsigned on $w \ge 0$; mixed signed/unsigned.
-- Mixed-mode NaN: unsigned side $w < 0$, or $w = 0$ with $a = 0$; signed side still finite; the point is out of domain. Unsigned inverse NaN below $\ln a$ on that axis only.
-- Validation: signed $a \le 0$, $-0$, NaN, $\pm\infty$ throw with `ax` or `ay` (or `a` on `LogOffset.Signed`); unsigned $a < 0$ throws; `LogXY` names `x` or `y`; `default(LogOffset)` throws.
+- Equal-offset name equality: `SignedLogXY(0.5, 0.5).Name == SignedLogXY(0.5).Name`; same for unsigned, for `0.50`. `UnsignedLogXY(-0.0, -0.0).Name == "unsigned-log-xy(a=0)"`.
+- Unequal names match the strings in §4, including invariant formatting of a value such as `1e-10` (`1E-10` on .NET 10).
+- Per-axis round trips: signed $x$ and $y$ independently; unsigned on $w \ge 0$.
+- Unsigned NaN: $w < 0$ on either axis, or $w = 0$ with that axis's $a = 0$; the other axis may still be finite; the point is out of domain. Unsigned inverse NaN below $\ln a$ on that axis only.
+- Validation: signed $a \le 0$, $-0$, NaN, $\pm\infty$ throw with `ax` or `ay`; unsigned $a < 0$ throws with `ax` or `ay`.
 - Unit-rescaling invariance: scale $x$ by $c > 0$ and $a_x$ by $c$; slope and slope p-value match the unscaled fit (signed: linearized points match exactly; unsigned: slope and p-value match within ordinary rounding). Repeat for $y$ and $a_y$. A shared-$a$ control with only $x$ scaled changes the slope.
-- `IsCompatibleWith`, `SlopeComparisons`, and stacked `CurveName`: matching per-axis names succeed; mismatched offsets or mixed vs same-mode throw `ArgumentException` on comparison. Stacked fit of one per-axis transform reports that transform's `Name`.
+- On non-negative data, `SignedLogXY(ax, ay)` and `UnsignedLogXY(ax, ay)` share slope and slope p-value (intercepts differ by the per-axis constants in §2.1).
+- `IsCompatibleWith`, `SlopeComparisons`, and stacked `CurveName`: matching per-axis names succeed; mismatched offsets throw `ArgumentException` on comparison. Stacked fit of one per-axis transform reports that transform's `Name`.
 - `OutOfDomainPoints.Drop` / `Include`: a point bad on either axis is excluded or poisons; `ExcludedPointCount` counts it once; `N + ExcludedPointCount` equals the points offered.
 - `CurveB == YIntercept`; `ToJson` throws `InvalidOperationException`; `Add`/`Dec` restore the fit.
 - Existing `LogOffsetTransformTests` keep passing with no name or numeric changes.
@@ -187,3 +178,4 @@ The library does not pick $a_x$ or $a_y$. A caller who wants the bend near a typ
 - `CurveTransform.TryFromName`, JSON round-trip of named log-offset fits.
 - New `CurveFit` enum values.
 - Changing single-axis factories.
+- Mixed signed/unsigned axes (§2.1).
