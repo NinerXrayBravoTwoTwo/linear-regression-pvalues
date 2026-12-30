@@ -12,6 +12,8 @@ Existing 2.2.0 behaviour is defined in `LinearRegression/CurveTransformLogOffset
 
 Example from the issue: Ncpv (plaque-volume change) can be negative and is typically larger in magnitude; Cac (calcium score) is $\ge 0$ and lives on a smaller scale. `SignedLogXY(a)` or `UnsignedLogXY(a)` cannot put a suitable bend on both. Single-axis factories (`SignedLogX`/`Y`, `UnsignedLogX`/`Y`) transform one coordinate, so they are already free of this coupling. A signed axis paired with a non-negative axis is covered by `SignedLogXY(ax, ay)` (see §2.1).
 
+Note: the example comes from Cleerly plaque data. The same scaling problem appears, at different ratios, whenever any two plaque measurements are compared: each pair's ratio of typical magnitudes acts like a unit conversion factor, so no single shared $a$ fits every pairing.
+
 **Scale.** The signed map depends only on the ratio $w/a$:
 
 $$
