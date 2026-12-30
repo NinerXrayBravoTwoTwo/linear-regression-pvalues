@@ -5,11 +5,17 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-30
+
+Minor version (semantic versioning): adds new public API (per-axis log-offset
+`CurveTransform` overloads `SignedLogXY(ax, ay)` and `UnsignedLogXY(ax, ay)`)
+with no breaking changes.
+
 ### Added
 - Per-axis log-offset overloads `CurveTransform.SignedLogXY(ax, ay)` and `UnsignedLogXY(ax, ay)`. Each axis uses the existing 2.2.0 signed or unsigned map with its own offset. Equal offsets keep the one-argument `Name` (`SignedLogXY(0.5, 0.5)` is `signed-log-xy(a=0.5)`); unequal offsets use `signed-log-xy(ax=0.5,ay=10)` / `unsigned-log-xy(ax=0,ay=10)`. Invalid offsets throw `ArgumentOutOfRangeException` naming `ax` or `ay`. `IsCompatibleWith`, `CurveB`, and `ToJson` are unchanged.
 
 ### Removed
-- `[Serializable]` removed from `CurveTransform`, `DoubleDouble`, `Regression` and `RegressionPvalue`. It only applied to legacy binary serialization (`BinaryFormatter`, removed in .NET 9). JSON `ToJson`/`FromJson` is unchanged.
+- `[Serializable]` removed from `CurveTransform`, `DoubleDouble`, `Regression` and `RegressionPvalue`. It only applied to legacy binary serialization (`BinaryFormatter`, removed in .NET 9). JSON `ToJson`/`FromJson` is unchanged, so this is not a breaking change for net10.0 consumers.
 - `docs/design-curve-fit-extension.md`. The spec shipped in 2.2.0; the log-offset rationale and prior work are now in `docs/MATH.md`.
 
 ## [2.2.0] - 2026-12-28
@@ -389,7 +395,8 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v1.8.0...v2.0.0

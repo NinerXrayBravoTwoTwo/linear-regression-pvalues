@@ -324,6 +324,9 @@ Non-finite numbers become JSON `null`. Slope tests use the linearized slope.
 | `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
+- **Version 2.3.0:  December 30, 2026** (new API, no breaking changes):
+- Per-axis log-offset overloads `SignedLogXY(ax, ay)` and `UnsignedLogXY(ax, ay)`. Each axis uses the existing 2.2.0 signed or unsigned map with its own offset. Equal offsets keep the one-argument `Name`; unequal offsets use `signed-log-xy(ax=0.5,ay=10)` / `unsigned-log-xy(ax=0,ay=10)`. Invalid offsets throw `ArgumentOutOfRangeException` naming `ax` or `ay`. `IsCompatibleWith`, `CurveB` and `ToJson` are unchanged.
+- `[Serializable]` removed from `CurveTransform`, `DoubleDouble`, `Regression` and `RegressionPvalue`. That attribute only applied to legacy binary serialization (`BinaryFormatter`, removed in .NET 9). JSON `ToJson`/`FromJson` is unchanged, so this is not a breaking change for net10.0 consumers.
 - **Version 2.2.0:  December 28, 2026** (new API, no breaking changes):
 - Named log-offset `CurveTransform` factories: `SignedLogX`, `SignedLogY`, `SignedLogXY` (`a > 0`, every finite value including 0 and negatives) and `UnsignedLogX`, `UnsignedLogY`, `UnsignedLogXY` (`a ≥ 0`, `w ≥ 0`). Each is a named `CurveFit.Custom` transform; `Name` carries the mode, axis and canonical offset, so `IsCompatibleWith`, `SlopeComparisons` and `StackedRegression` require the same transform. Invalid `a` throws `ArgumentOutOfRangeException`. `CurveB` stays the linearized intercept. Documented in `docs/MATH.md`, the README API table and `docs/API-MAP.md`.
 - NuGet package icon (`icon.png`).
