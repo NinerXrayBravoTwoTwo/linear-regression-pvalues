@@ -39,13 +39,35 @@ public sealed partial class CurveTransform
     ///     This is a named <see cref="CurveFit.Custom" /> transform, so
     ///     <see cref="Regression.CurveB" /> stays the linearized intercept rather than
     ///     <c>Math.Exp(<see cref="Regression.YIntercept" />)</c>.
+    ///     Same transform as <see cref="SignedLogXY(double, double)" /> with equal offsets.
     /// </summary>
     /// <param name="a">Offset. Must be finite and strictly greater than 0.</param>
     /// <returns>A named custom transform whose <see cref="Name" /> is <c>signed-log-xy(a=…)</c>.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="a" /> is not finite, or
     ///     <paramref name="a" /> ≤ 0 (including −0.0).</exception>
     public static CurveTransform SignedLogXY(double a) =>
-        CreateSignedLog(a, "signed-log-xy", transformX: true, transformY: true);
+        CreateSignedLogXY(a, a, nameof(a), nameof(a));
+
+    /// <summary>
+    ///     Signed log offset on both axes with a separate offset on each:
+    ///     x′ = sign(x)·log(1 + |x|/ax), y′ = sign(y)·log(1 + |y|/ay).
+    ///     Domain is every finite x and y, including zero and negatives. Inverse on x is
+    ///     sign(z)·ax·(e^|z| − 1); inverse on y uses ay.
+    ///     This is a named <see cref="CurveFit.Custom" /> transform, so
+    ///     <see cref="Regression.CurveB" /> stays the linearized intercept rather than
+    ///     <c>Math.Exp(<see cref="Regression.YIntercept" />)</c>.
+    ///     Equal offsets are the same transform as <see cref="SignedLogXY(double)" />.
+    /// </summary>
+    /// <param name="ax">Offset for x. Must be finite and strictly greater than 0.</param>
+    /// <param name="ay">Offset for y. Must be finite and strictly greater than 0.</param>
+    /// <returns>
+    ///     A named custom transform. Equal offsets use <c>signed-log-xy(a=…)</c>; unequal offsets use
+    ///     <c>signed-log-xy(ax=…,ay=…)</c>.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="ax" /> or <paramref name="ay" /> is
+    ///     not finite, or is ≤ 0 (including −0.0). The first bad argument is named.</exception>
+    public static CurveTransform SignedLogXY(double ax, double ay) =>
+        CreateSignedLogXY(ax, ay, nameof(ax), nameof(ay));
 
     /// <summary>
     ///     Unsigned log offset on x only: x′ = ln(x + a) on x ≥ 0, y′ = y. Inverse is e^z − a.
@@ -85,19 +107,40 @@ public sealed partial class CurveTransform
     ///     This is a named <see cref="CurveFit.Custom" /> transform, so
     ///     <see cref="Regression.CurveB" /> stays the linearized intercept rather than
     ///     <c>Math.Exp(<see cref="Regression.YIntercept" />)</c>.
+    ///     Same transform as <see cref="UnsignedLogXY(double, double)" /> with equal offsets.
     /// </summary>
     /// <param name="a">Offset. Must be finite and ≥ 0. Zero matches the standard ln on values &gt; 0.</param>
     /// <returns>A named custom transform whose <see cref="Name" /> is <c>unsigned-log-xy(a=…)</c>.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="a" /> is not finite, or
     ///     <paramref name="a" /> &lt; 0.</exception>
     public static CurveTransform UnsignedLogXY(double a) =>
-        CreateUnsignedLog(a, "unsigned-log-xy", transformX: true, transformY: true);
+        CreateUnsignedLogXY(a, a, nameof(a), nameof(a));
+
+    /// <summary>
+    ///     Unsigned log offset on both axes with a separate offset on each:
+    ///     x′ = ln(x + ax) on x ≥ 0, y′ = ln(y + ay) on y ≥ 0. Inverse on x is e^z − ax; inverse on y
+    ///     uses ay. A negative or non-finite coordinate, or a coordinate whose sum with that axis's
+    ///     offset is ≤ 0 (including 0 when that offset is 0), becomes <see cref="double.NaN" />.
+    ///     Inverse values that would land below the original ≥ 0 domain of that axis are also NaN.
+    ///     This is a named <see cref="CurveFit.Custom" /> transform, so
+    ///     <see cref="Regression.CurveB" /> stays the linearized intercept rather than
+    ///     <c>Math.Exp(<see cref="Regression.YIntercept" />)</c>.
+    ///     Equal offsets are the same transform as <see cref="UnsignedLogXY(double)" />.
+    /// </summary>
+    /// <param name="ax">Offset for x. Must be finite and ≥ 0. Zero matches the standard ln on x &gt; 0.</param>
+    /// <param name="ay">Offset for y. Must be finite and ≥ 0. Zero matches the standard ln on y &gt; 0.</param>
+    /// <returns>
+    ///     A named custom transform. Equal offsets use <c>unsigned-log-xy(a=…)</c>; unequal offsets use
+    ///     <c>unsigned-log-xy(ax=…,ay=…)</c>.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="ax" /> or <paramref name="ay" /> is
+    ///     not finite, or is &lt; 0. The first bad argument is named.</exception>
+    public static CurveTransform UnsignedLogXY(double ax, double ay) =>
+        CreateUnsignedLogXY(ax, ay, nameof(ax), nameof(ay));
 
     private static CurveTransform CreateSignedLog(double a, string axisName, bool transformX, bool transformY)
     {
-        if (!double.IsFinite(a) || a <= 0)
-            throw new ArgumentOutOfRangeException(nameof(a), a,
-                "Signed log offset a must be a finite value strictly greater than 0.");
+        RequireSignedLogOffset(a, nameof(a));
 
         Func<double, double> forward = w => SignedLogForward(w, a);
         Func<double, double> inverse = z => SignedLogInverse(z, a);
@@ -109,11 +152,22 @@ public sealed partial class CurveTransform
             transformY ? inverse : null);
     }
 
+    private static CurveTransform CreateSignedLogXY(double ax, double ay, string axName, string ayName)
+    {
+        RequireSignedLogOffset(ax, axName);
+        RequireSignedLogOffset(ay, ayName);
+
+        return new CurveTransform(
+            FormatLogOffsetXyName("signed-log-xy", ax, ay),
+            w => SignedLogForward(w, ax),
+            w => SignedLogForward(w, ay),
+            z => SignedLogInverse(z, ax),
+            z => SignedLogInverse(z, ay));
+    }
+
     private static CurveTransform CreateUnsignedLog(double a, string axisName, bool transformX, bool transformY)
     {
-        if (!double.IsFinite(a) || a < 0)
-            throw new ArgumentOutOfRangeException(nameof(a), a,
-                "Unsigned log offset a must be a finite value greater than or equal to 0.");
+        RequireUnsignedLogOffset(a, nameof(a));
 
         Func<double, double> forward = w => UnsignedLogForward(w, a);
         Func<double, double> inverse = z => UnsignedLogInverse(z, a);
@@ -125,14 +179,58 @@ public sealed partial class CurveTransform
             transformY ? inverse : null);
     }
 
+    private static CurveTransform CreateUnsignedLogXY(double ax, double ay, string axName, string ayName)
+    {
+        RequireUnsignedLogOffset(ax, axName);
+        RequireUnsignedLogOffset(ay, ayName);
+
+        return new CurveTransform(
+            FormatLogOffsetXyName("unsigned-log-xy", ax, ay),
+            w => UnsignedLogForward(w, ax),
+            w => UnsignedLogForward(w, ay),
+            z => UnsignedLogInverse(z, ax),
+            z => UnsignedLogInverse(z, ay));
+    }
+
+    private static void RequireSignedLogOffset(double a, string paramName)
+    {
+        if (!double.IsFinite(a) || a <= 0)
+            throw new ArgumentOutOfRangeException(paramName, a,
+                "Signed log offset " + paramName + " must be a finite value strictly greater than 0.");
+    }
+
+    private static void RequireUnsignedLogOffset(double a, string paramName)
+    {
+        if (!double.IsFinite(a) || a < 0)
+            throw new ArgumentOutOfRangeException(paramName, a,
+                "Unsigned log offset " + paramName + " must be a finite value greater than or equal to 0.");
+    }
+
     /// <summary>
     ///     Canonical name: mode, axis and a, with −0.0 written as 0 so 0.5 and 0.50 share one string.
     /// </summary>
     private static string FormatLogOffsetName(string axisName, double a)
     {
-        double canonicalA = a == 0.0 ? 0.0 : a;
+        double canonicalA = CanonicalLogOffset(a);
         return axisName + "(a=" + canonicalA.ToString(CultureInfo.InvariantCulture) + ")";
     }
+
+    /// <summary>
+    ///     Equal offsets keep the one-argument XY name. Unequal offsets write ax and ay.
+    /// </summary>
+    private static string FormatLogOffsetXyName(string axisName, double ax, double ay)
+    {
+        double canonicalAx = CanonicalLogOffset(ax);
+        double canonicalAy = CanonicalLogOffset(ay);
+        if (canonicalAx == canonicalAy)
+            return FormatLogOffsetName(axisName, canonicalAx);
+
+        return axisName
+            + "(ax=" + canonicalAx.ToString(CultureInfo.InvariantCulture)
+            + ",ay=" + canonicalAy.ToString(CultureInfo.InvariantCulture) + ")";
+    }
+
+    private static double CanonicalLogOffset(double a) => a == 0.0 ? 0.0 : a;
 
     /// <summary>
     ///     sign(w)·log(1 + |w|/a). Returns 0 for ±0, and NaN when w is not finite.

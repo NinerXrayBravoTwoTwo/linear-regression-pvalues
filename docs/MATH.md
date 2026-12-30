@@ -404,8 +404,25 @@ negative), when $z$ is not finite, or when $e^z$ is not finite. $a = 0$ is the s
 Out-of-domain values follow the `OutOfDomainPoints` Include/Drop rules above.
 
 Axis mapping: `SignedLogX` / `UnsignedLogX` transform $x$ only (like Logarithmic); `SignedLogY` /
-`UnsignedLogY` transform $y$ only (like Exponential); `SignedLogXY` / `UnsignedLogXY` transform both axes
-with the same $a$ (like Power).
+`UnsignedLogY` transform $y$ only (like Exponential); `SignedLogXY(a)` / `UnsignedLogXY(a)` transform both axes
+with the same $a$ (like Power). `SignedLogXY(a_x, a_y)` / `UnsignedLogXY(a_x, a_y)` transform both axes with a
+separate offset on each; each axis uses the same maps as above, with that axis's offset. Equal offsets are the
+same transform as the one-argument factory.
+
+**Scale.** The signed map depends only on the ratio $w/a$:
+
+$$
+T_a(w) = \mathop{\mathrm{sign}}(w)\ln\bigl(1 + |w|/a\bigr) = T_1(w/a), \qquad a > 0.
+$$
+
+So $a$ is a scale parameter. Rescaling one axis by a constant $c > 0$ and sending that axis's offset to
+$c\cdot a$ leaves every signed transformed coordinate unchanged: $T_{ca}(cw) = T_a(w)$. The unsigned map is
+the same idea up to a constant that ordinary least squares absorbs into the intercept:
+$\ln(cw + ca) = \ln c + \ln(w + a)$ for $w \ge 0$, $a \ge 0$, $c > 0$. Per-axis offsets $(a_x, a_y)$ therefore
+make the linearized slope and its p-value invariant to each axis's units separately: scale $x$ by $c$ and
+$a_x$ by $c$, and leave $y$ and $a_y$ alone. A shared $a$ ties the two axes' units together. A caller who
+wants the bend near a typical magnitude or a noise floor of that variable can set the offset to that scale,
+in that variable's units.
 
 Precision: the signed map uses `double.LogP1` and `double.ExpM1` (.NET 10) so $|w| \ll a$ keeps its digits.
 A port that writes `Math.Log(1 + u)` or `Math.Exp(z) - 1` loses that precision.
@@ -416,9 +433,14 @@ not $e^{\text{YIntercept}}$. Use `PredictY` / `PredictX` for original units.
 Names: `signed-log-x(a=…)`, `signed-log-y(a=…)`, `signed-log-xy(a=…)`, `unsigned-log-x(a=…)`,
 `unsigned-log-y(a=…)`, `unsigned-log-xy(a=…)`. The offset is written with invariant culture; $-0$ is written
 as $0$, so `SignedLogY(0.5)` and `SignedLogY(0.50)` share `signed-log-y(a=0.5)`, and `UnsignedLogXY(0)` is
-`unsigned-log-xy(a=0)`. `IsCompatibleWith`, `SlopeComparisons` and `StackedRegression` therefore require the
-same mode, axis and $a$. Invalid $a$ throws `ArgumentOutOfRangeException`: signed, $a \le 0$ or not finite
-(including $-0$); unsigned, $a < 0$ or not finite. Unsigned $-0$ is accepted and named as $a=0$.
+`unsigned-log-xy(a=0)`. Equal per-axis offsets keep that one-argument name:
+`SignedLogXY(0.5, 0.5)` is `signed-log-xy(a=0.5)` and `UnsignedLogXY(0, 0)` is `unsigned-log-xy(a=0)`.
+Unequal offsets use `signed-log-xy(ax=…,ay=…)` / `unsigned-log-xy(ax=…,ay=…)`, for example
+`signed-log-xy(ax=0.5,ay=10)` and `unsigned-log-xy(ax=0,ay=10)`. `IsCompatibleWith`, `SlopeComparisons` and
+`StackedRegression` therefore require the same mode, axis and canonical offset on each transformed axis.
+Invalid $a$ throws `ArgumentOutOfRangeException`: signed, $a \le 0$ or not finite
+(including $-0$); unsigned, $a < 0$ or not finite. Unsigned $-0$ is accepted and named as $a=0$. The
+two-argument factories validate $a_x$ then $a_y$ and name the first bad argument `ax` or `ay`.
 
 `ToJson` on a fit that uses one of these transforms throws `InvalidOperationException`, the same as any other
 custom transform.
