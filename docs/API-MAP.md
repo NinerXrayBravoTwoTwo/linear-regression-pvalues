@@ -81,9 +81,12 @@ Named log-offset factories, each a `CurveFit.Custom` transform: `SignedLogX(a)`,
 `SignedLogXY(a)` (`a > 0`; every finite value, including 0 and negatives) and `UnsignedLogX(a)`,
 `UnsignedLogY(a)`, `UnsignedLogXY(a)` (`a ≥ 0`; `w ≥ 0`, NaN otherwise, and inverse NaN when
 `z < ln a`). X transforms x only, Y transforms y only, XY transforms both with the same `a`.
-`Name` is `signed-log-y(a=0.5)` / `unsigned-log-xy(a=0)` (invariant culture; −0 written as 0), so
-`IsCompatibleWith` requires the same mode, axis and `a`. Invalid `a` throws
-`ArgumentOutOfRangeException`. `CurveB` stays `YIntercept`. Formulas:
+`SignedLogXY(ax, ay)` and `UnsignedLogXY(ax, ay)` transform both axes with a separate offset on each;
+equal offsets are the same transform as the one-argument factory. `Name` is `signed-log-y(a=0.5)` /
+`unsigned-log-xy(a=0)`, or `signed-log-xy(ax=0.5,ay=10)` when the XY offsets differ (invariant culture;
+−0 written as 0), so `IsCompatibleWith` requires the same mode, axis and canonical offset on each
+transformed axis. Invalid `a` throws `ArgumentOutOfRangeException`; the two-argument overloads name
+`ax` or `ay`. `CurveB` stays `YIntercept`. Formulas:
 [MATH.md](MATH.md#curve-fits-exponential-power-logarithmic).
 
 `CurveTransform.Name` is `Linear`, `Exponential`, `Power` or `Logarithmic` for those built-ins, the

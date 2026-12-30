@@ -5,6 +5,9 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Added
+- Per-axis log-offset overloads `CurveTransform.SignedLogXY(ax, ay)` and `UnsignedLogXY(ax, ay)`. Each axis uses the existing 2.2.0 signed or unsigned map with its own offset. Equal offsets keep the one-argument `Name` (`SignedLogXY(0.5, 0.5)` is `signed-log-xy(a=0.5)`); unequal offsets use `signed-log-xy(ax=0.5,ay=10)` / `unsigned-log-xy(ax=0,ay=10)`. Invalid offsets throw `ArgumentOutOfRangeException` naming `ax` or `ay`. `IsCompatibleWith`, `CurveB`, and `ToJson` are unchanged.
+
 ### Removed
 - `[Serializable]` removed from `CurveTransform`, `DoubleDouble`, `Regression` and `RegressionPvalue`. It only applied to legacy binary serialization (`BinaryFormatter`, removed in .NET 9). JSON `ToJson`/`FromJson` is unchanged.
 - `docs/design-curve-fit-extension.md`. The spec shipped in 2.2.0; the log-offset rationale and prior work are now in `docs/MATH.md`.

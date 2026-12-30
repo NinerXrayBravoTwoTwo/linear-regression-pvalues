@@ -33,8 +33,9 @@ public enum CurveFit
 ///     with optional inverses used to convert predictions back to original units. Use the built-in
 ///     <see cref="Exponential" />, <see cref="Power" /> and <see cref="Logarithmic" /> instances (or
 ///     <see cref="For" />), the named log-offset factories (<see cref="SignedLogX" />,
-///     <see cref="SignedLogY" />, <see cref="SignedLogXY" />, <see cref="UnsignedLogX" />,
-///     <see cref="UnsignedLogY" />, <see cref="UnsignedLogXY" />), or the public constructor for your
+///     <see cref="SignedLogY" />, <see cref="SignedLogXY(double)" />, <see cref="SignedLogXY(double, double)" />,
+///     <see cref="UnsignedLogX" />, <see cref="UnsignedLogY" />, <see cref="UnsignedLogXY(double)" />,
+///     <see cref="UnsignedLogXY(double, double)" />), or the public constructor for your
 ///     own transforms.
 /// </summary>
 /// <remarks>
