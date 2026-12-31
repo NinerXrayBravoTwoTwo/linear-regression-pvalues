@@ -144,12 +144,14 @@ public sealed partial class CurveTransform
 
         Func<double, double> forward = w => SignedLogForward(w, a);
         Func<double, double> inverse = z => SignedLogInverse(z, a);
+        Func<double, double> deriv = w => SignedLogDeriv(w, a);
         return new CurveTransform(
             FormatLogOffsetName(axisName, a),
             transformX ? forward : null,
             transformY ? forward : null,
             transformX ? inverse : null,
-            transformY ? inverse : null);
+            transformY ? inverse : null,
+            transformY ? deriv : null);
     }
 
     private static CurveTransform CreateSignedLogXY(double ax, double ay, string axName, string ayName)
@@ -162,7 +164,8 @@ public sealed partial class CurveTransform
             w => SignedLogForward(w, ax),
             w => SignedLogForward(w, ay),
             z => SignedLogInverse(z, ax),
-            z => SignedLogInverse(z, ay));
+            z => SignedLogInverse(z, ay),
+            w => SignedLogDeriv(w, ay));
     }
 
     private static CurveTransform CreateUnsignedLog(double a, string axisName, bool transformX, bool transformY)
@@ -171,12 +174,14 @@ public sealed partial class CurveTransform
 
         Func<double, double> forward = w => UnsignedLogForward(w, a);
         Func<double, double> inverse = z => UnsignedLogInverse(z, a);
+        Func<double, double> deriv = w => UnsignedLogDeriv(w, a);
         return new CurveTransform(
             FormatLogOffsetName(axisName, a),
             transformX ? forward : null,
             transformY ? forward : null,
             transformX ? inverse : null,
-            transformY ? inverse : null);
+            transformY ? inverse : null,
+            transformY ? deriv : null);
     }
 
     private static CurveTransform CreateUnsignedLogXY(double ax, double ay, string axName, string ayName)
@@ -189,7 +194,8 @@ public sealed partial class CurveTransform
             w => UnsignedLogForward(w, ax),
             w => UnsignedLogForward(w, ay),
             z => UnsignedLogInverse(z, ax),
-            z => UnsignedLogInverse(z, ay));
+            z => UnsignedLogInverse(z, ay),
+            w => UnsignedLogDeriv(w, ay));
     }
 
     private static void RequireSignedLogOffset(double a, string paramName)
@@ -296,4 +302,82 @@ public sealed partial class CurveTransform
         double result = exp - a;
         return result < 0 ? double.NaN : result;
     }
+
+    /// <summary>T′(y) = 1/(a + |y|) for the signed map. NaN when y is not finite.</summary>
+    private static double SignedLogDeriv(double y, double a)
+    {
+        if (!double.IsFinite(y))
+            return double.NaN;
+        return 1.0 / (a + Math.Abs(y));
+    }
+
+    /// <summary>T′(y) = 1/(y + a) on the unsigned domain. NaN otherwise.</summary>
+    private static double UnsignedLogDeriv(double y, double a)
+    {
+        if (!double.IsFinite(y) || y < 0)
+            return double.NaN;
+        double arg = y + a;
+        return arg > 0 ? 1.0 / arg : double.NaN;
+    }
+
+    /// <summary>
+    ///     Rebuild a named log-offset transform from <see cref="Name" />. Used to restore stacked
+    ///     likelihood after JSON reload. Returns null when the name is not a log-offset factory name.
+    /// </summary>
+    internal static CurveTransform? TryFromLogOffsetName(string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+            return null;
+
+        if (TryParseEqualOffset(name, "signed-log-x", out var a))
+            return SignedLogX(a);
+        if (TryParseEqualOffset(name, "signed-log-y", out a))
+            return SignedLogY(a);
+        if (TryParseXyOffset(name, "signed-log-xy", signed: true, out var ax, out var ay))
+            return SignedLogXY(ax, ay);
+        if (TryParseEqualOffset(name, "unsigned-log-x", out a))
+            return UnsignedLogX(a);
+        if (TryParseEqualOffset(name, "unsigned-log-y", out a))
+            return UnsignedLogY(a);
+        if (TryParseXyOffset(name, "unsigned-log-xy", signed: false, out ax, out ay))
+            return UnsignedLogXY(ax, ay);
+        return null;
+    }
+
+    private static bool TryParseEqualOffset(string name, string prefix, out double a)
+    {
+        a = double.NaN;
+        var head = prefix + "(a=";
+        if (!name.StartsWith(head, StringComparison.Ordinal) || !name.EndsWith(')'))
+            return false;
+        return TryParseOffsetToken(name[head.Length..^1], out a);
+    }
+
+    private static bool TryParseXyOffset(string name, string prefix, bool signed, out double ax, out double ay)
+    {
+        ax = ay = double.NaN;
+        if (TryParseEqualOffset(name, prefix, out var a))
+        {
+            ax = ay = a;
+            return OffsetInFactoryDomain(a, signed);
+        }
+
+        var head = prefix + "(ax=";
+        if (!name.StartsWith(head, StringComparison.Ordinal) || !name.EndsWith(')'))
+            return false;
+        var body = name[head.Length..^1];
+        var split = body.IndexOf(",ay=", StringComparison.Ordinal);
+        if (split < 0)
+            return false;
+        return TryParseOffsetToken(body[..split], out ax)
+               && TryParseOffsetToken(body[(split + 4)..], out ay)
+               && OffsetInFactoryDomain(ax, signed)
+               && OffsetInFactoryDomain(ay, signed);
+    }
+
+    private static bool TryParseOffsetToken(string token, out double a) =>
+        double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out a);
+
+    private static bool OffsetInFactoryDomain(double a, bool signed) =>
+        signed ? double.IsFinite(a) && a > 0 : double.IsFinite(a) && a >= 0;
 }

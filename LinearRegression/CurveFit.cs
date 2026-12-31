@@ -60,11 +60,15 @@ public sealed partial class CurveTransform
 {
     private static double Identity(double v) => v;
 
+    private static double One(double _) => 1.0;
+
     /// <summary>Natural log that returns NaN (not −∞) for 0 and NaN for negative values.</summary>
     private static double Ln(double v) => v > 0 ? Math.Log(v) : double.NaN;
 
+    private static double ReciprocalY(double y) => y > 0 ? 1.0 / y : double.NaN;
+
     private CurveTransform(CurveFit curve, string name, Func<double, double> x, Func<double, double> y,
-        Func<double, double> inverseX, Func<double, double> inverseY)
+        Func<double, double> inverseX, Func<double, double> inverseY, Func<double, double> derivY)
     {
         Curve = curve;
         Name = name;
@@ -72,7 +76,9 @@ public sealed partial class CurveTransform
         Y = y;
         InverseX = inverseX;
         InverseY = inverseY;
+        DerivY = derivY;
         IsIdentity = curve == CurveFit.Linear;
+        TransformsY = curve is CurveFit.Exponential or CurveFit.Power;
     }
 
     /// <summary>
@@ -94,17 +100,35 @@ public sealed partial class CurveTransform
     ///     <see cref="OutOfDomainPoints.Drop" /> it is left out of the fit. The functions should be pure
     ///     (same output for the same input), because <see cref="Regression.Dec(double, double)" />
     ///     re-applies them to remove a point.
+    ///     When <paramref name="y" /> is null, y is the identity and <see cref="DerivY" /> is y ↦ 1.
+    ///     When <paramref name="y" /> is supplied, <see cref="DerivY" /> is null unless the overload that
+    ///     takes <c>derivY</c> is used.
     /// </remarks>
     public CurveTransform(Func<double, double>? x, Func<double, double>? y,
         Func<double, double>? inverseX = null, Func<double, double>? inverseY = null)
-        : this(null, x, y, inverseX, inverseY)
+        : this(null, x, y, inverseX, inverseY, null)
+    {
+    }
+
+    /// <summary>
+    ///     Custom transforms with the derivative of y, T′(y) in original units, used by
+    ///     <see cref="RegressionPvalue.LogLikelihood" />.
+    /// </summary>
+    /// <param name="x">Transform for x, f(x). Null means identity.</param>
+    /// <param name="y">Transform for y, g(y). Null means identity.</param>
+    /// <param name="inverseX">Inverse of <paramref name="x" />.</param>
+    /// <param name="inverseY">Inverse of <paramref name="y" />.</param>
+    /// <param name="derivY">T′(y). Null leaves <see cref="DerivY" /> null when y is supplied.</param>
+    public CurveTransform(Func<double, double>? x, Func<double, double>? y,
+        Func<double, double>? inverseX, Func<double, double>? inverseY, Func<double, double>? derivY)
+        : this(null, x, y, inverseX, inverseY, derivY)
     {
     }
 
     /// <summary>
     ///     Custom transforms with a name, so two separately built instances can be compared as the same
     ///     curve. See <see cref="IsCompatibleWith" />. An empty or null <paramref name="name" /> is unnamed
-    ///     and matches only by reference, the same as <see cref="CurveTransform(Func{double, double}?, Func{double, double}?, Func{double, double}?, Func{double, double}?)" />.
+    ///     and matches only by reference, the same as the unnamed constructor.
     /// </summary>
     /// <param name="name">Ordinal name used to match another custom transform. Not trimmed.</param>
     /// <param name="x">Transform for x, f(x). Null means identity.</param>
@@ -113,6 +137,16 @@ public sealed partial class CurveTransform
     /// <param name="inverseY">Inverse of <paramref name="y" />. See the unnamed constructor.</param>
     public CurveTransform(string? name, Func<double, double>? x, Func<double, double>? y,
         Func<double, double>? inverseX = null, Func<double, double>? inverseY = null)
+        : this(name, x, y, inverseX, inverseY, null)
+    {
+    }
+
+    /// <summary>
+    ///     Named custom transforms with the derivative of y. See
+    ///     <see cref="CurveTransform(Func{double, double}?, Func{double, double}?, Func{double, double}?, Func{double, double}?, Func{double, double}?)" />.
+    /// </summary>
+    public CurveTransform(string? name, Func<double, double>? x, Func<double, double>? y,
+        Func<double, double>? inverseX, Func<double, double>? inverseY, Func<double, double>? derivY)
     {
         Curve = CurveFit.Custom;
         Name = string.IsNullOrEmpty(name) ? "" : name;
@@ -120,23 +154,25 @@ public sealed partial class CurveTransform
         Y = y ?? Identity;
         InverseX = x is null ? Identity : inverseX;
         InverseY = y is null ? Identity : inverseY;
+        DerivY = y is null ? One : derivY;
         IsIdentity = false;
+        TransformsY = y is not null;
     }
 
     /// <summary>No transform: y = b + m·x. <see cref="Name" /> is <c>Linear</c>.</summary>
-    public static CurveTransform Linear { get; } = new(CurveFit.Linear, "Linear", Identity, Identity, Identity, Identity);
+    public static CurveTransform Linear { get; } = new(CurveFit.Linear, "Linear", Identity, Identity, Identity, Identity, One);
 
     /// <summary>y = b·e^(m·x): points (x, ln y); predictions back-transformed with exp.
     ///     <see cref="Name" /> is <c>Exponential</c>.</summary>
-    public static CurveTransform Exponential { get; } = new(CurveFit.Exponential, "Exponential", Identity, Ln, Identity, Math.Exp);
+    public static CurveTransform Exponential { get; } = new(CurveFit.Exponential, "Exponential", Identity, Ln, Identity, Math.Exp, ReciprocalY);
 
     /// <summary>y = b·x^m: points (ln x, ln y); predictions back-transformed with exp.
     ///     <see cref="Name" /> is <c>Power</c>.</summary>
-    public static CurveTransform Power { get; } = new(CurveFit.Power, "Power", Ln, Ln, Math.Exp, Math.Exp);
+    public static CurveTransform Power { get; } = new(CurveFit.Power, "Power", Ln, Ln, Math.Exp, Math.Exp, ReciprocalY);
 
     /// <summary>y = b + m·ln x: points (ln x, y); x predictions back-transformed with exp.
     ///     <see cref="Name" /> is <c>Logarithmic</c>.</summary>
-    public static CurveTransform Logarithmic { get; } = new(CurveFit.Logarithmic, "Logarithmic", Ln, Identity, Math.Exp, Identity);
+    public static CurveTransform Logarithmic { get; } = new(CurveFit.Logarithmic, "Logarithmic", Ln, Identity, Math.Exp, Identity, One);
 
     /// <summary>The built-in transform for a <see cref="CurveFit" />.</summary>
     /// <param name="curve">Linear, Exponential, Power or Logarithmic.</param>
@@ -193,8 +229,18 @@ public sealed partial class CurveTransform
     /// <summary>Inverse of <see cref="Y" />, or null when not supplied.</summary>
     public Func<double, double>? InverseY { get; }
 
+    /// <summary>
+    ///     Derivative of <see cref="Y" />, T′(y) in original units, or null when a custom y map was
+    ///     supplied without a derivative. The fit uses ln|T′(y)|. Built-in curves and the named
+    ///     log-offset factories fill this. A custom transform with y identity has DerivY y ↦ 1.
+    /// </summary>
+    public Func<double, double>? DerivY { get; }
+
     /// <summary>True only for <see cref="Linear" />; Add and Dec then skip the transform entirely.</summary>
     internal bool IsIdentity { get; }
+
+    /// <summary>True when y is transformed. A sums-only fit then has no original y and a NaN Jacobian.</summary>
+    internal bool TransformsY { get; }
 
     /// <summary>Transform one raw point.</summary>
     /// <param name="x">Raw x.</param>

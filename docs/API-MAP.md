@@ -22,6 +22,7 @@ not match the expected shape).
 | Exponential, power, logarithmic, log-offset or custom-transform fit | any of the above with a `CurveFit` or `CurveTransform` argument |
 | Leave out points a curve cannot transform (instead of a NaN fit) | `OutOfDomainPoints.Drop` on a `RegressionPvalue` constructor; read `ExcludedPointCount` |
 | Compare linearized slopes across 2 or more fits, or test that they are all equal | `SlopeComparisons` |
+| Rank fits with different y transforms on one original-units likelihood | `RegressionPvalue.LogLikelihood`, `Aic()`, `Aicc()`, `Bic()`, `FitLikelihood` |
 | Several independent lines or curves at different Z levels, on one shared x-grid, as JSON | `StackedRegression.Fit` |
 
 ## `Regression` — running sums, no stored points
@@ -54,6 +55,7 @@ Use `RegressionPvalue` instead if you need p-values, intervals, residuals, or th
 | `PredictionInterval(x, level)` | interval for one new observation at x (wider) |
 | `PredictionStandardError(x)` | SE under the prediction interval |
 | `ResidualStandardError`, `RootMeanSquareError`, `AdjustedRSquared` | fit quality: √(RSS/(n − 2)), RMSE √(RSS/n), and 1 − (1 − R²)(n − 1)/(n − 2) |
+| `LogLikelihood`, `Aic(extraParameters = 0)`, `Aicc(...)`, `Bic(...)` | original-units Gaussian ℓ (σ² = RSS/n) and AIC / AICc / BIC with k = 3 plus tuned offsets. NaN when DerivY is missing or the Jacobian cannot be rebuilt |
 | `Residuals()` | per-point residual, standardized/studentized residual, leverage, Cook's distance |
 | `CurveMeanResponseInterval`, `CurvePredictionInterval`, `CurveResiduals` | curve fits, back-transformed to original units |
 | `OutOfDomain`, `ExcludedPointCount` | `Drop` omits a point whose transformed coordinates are not finite; `Include` (default) keeps today's NaN-poisoning behavior. `N + ExcludedPointCount` is the number of points passed to the constructor |
@@ -99,6 +101,14 @@ custom name (ordinal). An unnamed custom transform matches only that instance. I
 afterwards) skips a point the transform cannot turn into two finite numbers. `ExcludedPointCount`
 is the number skipped.
 
+## `FitLikelihood` — original-units ranking and offset profiles
+
+| Entry point | Use it when |
+|---|---|
+| `DeltaAic(a, b, extraA = 0, extraB = 0)`, `DeltaAicc`, `DeltaBic` | AIC_a − AIC_b (negative means a ranks better). NaN when N, ExcludedPointCount, or recovered original points differ |
+| `ProfileLogOffset(points, mode, axis, min, max, …)` | report ℓ over a log-spaced offset grid, with a refined maximizer and a profile interval. Does not install a transform |
+| `ProfileLogOffset(levels, …)` | the same report on a stack: one shared offset and stacked ℓ |
+
 ## `SlopeComparisons` — K ≥ 2 linearized slopes
 
 | Entry point | Use it when |
@@ -120,7 +130,7 @@ than two fits, throws `ArgumentException`. Formulas are in [MATH.md](MATH.md).
 | `StackedRegression.Fit(levels, xGrid, …)` | caller-supplied shared grid, still in original x. An x outside the curve domain is NaN on the line |
 | `StackedRegression.Fit(levels, transform, …)` and `Fit(levels, xGrid, transform, …)` | a custom or built-in `CurveTransform` on every level |
 | `StackedAxes` | optional labels/units for x, y, z (metadata only) |
-| `StackedRegressionResult` | `XGrid`, `Levels` (linearized fit, `Line` back-transformed, `Points`, residual SE, RMSE, adjusted R², `ExcludedPointCount`), `Displacements`, `UnpairedCounts`, `SlopeComparisons`, `SlopeHomogeneity`, `Axes`, `Curve`, `CurveName` |
+| `StackedRegressionResult` | `XGrid`, `Levels` (linearized fit, `Line` back-transformed, `Points`, residual SE, RMSE, adjusted R², `ExcludedPointCount`, in-memory `LogLikelihood` / `Aic()` / `Aicc()` / `Bic()`), `Displacements`, `UnpairedCounts`, `SlopeComparisons`, `SlopeHomogeneity`, `Axes`, `Curve`, `CurveName`. Stacked ℓ is Σ ℓⱼ with k = 3L. Those likelihood fields are not written to JSON |
 | `ToJson()` / `FromJson(json)` | hand the result to a renderer; camelCase, NaN → `null`, `schemaVersion` 1. Missing `curve` means linear |
 
 Details: [stacked-regression-contract.md](stacked-regression-contract.md).

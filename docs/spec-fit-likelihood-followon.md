@@ -22,8 +22,7 @@ On `RegressionPvalue` (and `RegressionQValue`):
 
 | Member | Meaning |
 |---|---|
-| `Bic` | \(k\ln n - 2\ell\), \(k = 3\). |
-| `Bic(int extraParameters)` | same, with \(k = 3 +\) `extraParameters`. |
+| `Bic(int extraParameters = 0)` | \(k\ln n - 2\ell\), \(k = 3 +\) `extraParameters`. Same C# property/method clash as AIC: the \(k = 3\) value is `Bic()`. |
 
 `FitLikelihood.DeltaBic` matches `DeltaAic`: \(\mathrm{BIC}_a - \mathrm{BIC}_b\), NaN on a mismatched sample, `ArgumentNullException` on null.
 
@@ -124,7 +123,7 @@ Return a report object:
 | `IntervalReachesLinearLimit` | true when the interval is unbounded above |
 | `IntervalReachesPlainLogLimit` | true when the interval reaches unsigned \(a = 0\), or signed \(a \to 0^+\) on same-sign data |
 
-The helper lives on `FitLikelihood`. It needs stored original points, so it is not a property of a single finished fit.
+The helper lives on `FitLikelihood` as `ProfileLogOffset`. It needs stored original points, so it is not a property of a single finished fit.
 
 ### 2.5 Interval and the linear boundary
 

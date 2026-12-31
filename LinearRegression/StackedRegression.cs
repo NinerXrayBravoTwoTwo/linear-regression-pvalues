@@ -324,6 +324,16 @@ public static partial class StackedRegression
         var (displacements, unpaired) = BuildDisplacements(fitted);
         var comparisons = BuildSlopeComparisons(fitted);
         var homogeneity = BuildSlopeHomogeneity(fitted);
+        double stackEll = 0;
+        var stackOk = true;
+        foreach (var level in levels)
+        {
+            if (double.IsNaN(level.LogLikelihood))
+                stackOk = false;
+            else
+                stackEll += level.LogLikelihood;
+        }
+
         return new StackedRegressionResult(
             StackedRegressionResult.CurrentSchemaVersion, confidenceLevel, grid, levels, displacements, unpaired,
             comparisons)
@@ -331,7 +341,8 @@ public static partial class StackedRegression
             SlopeHomogeneity = homogeneity,
             Axes = axes ?? new StackedAxes(),
             Curve = transform.Curve,
-            CurveName = transform.Name
+            CurveName = transform.Name,
+            LogLikelihood = stackOk ? stackEll : double.NaN
         };
     }
 
@@ -504,7 +515,11 @@ public static partial class StackedRegression
                 ResidualStandardError = r.ResidualStandardError,
                 RootMeanSquareError = r.RootMeanSquareError,
                 AdjustedRSquared = r.AdjustedRSquared,
-                ExcludedPointCount = r.ExcludedPointCount
+                ExcludedPointCount = r.ExcludedPointCount,
+                LogLikelihood = r.LogLikelihood,
+                Aic = r.Aic(),
+                Aicc = r.Aicc(),
+                Bic = r.Bic()
             };
         }
 

@@ -325,6 +325,29 @@ statistic (sums, means, min/max, `Slope`, `YIntercept`, `Correlation`, `RSquared
 and all the intervals) describes the **linearized** fit, with $\mathrm{df} = n - 2$ as before. For example, $r$ for an
 exponential fit is the correlation of $x$ with $\ln y$, and `PValue` tests $m = 0$ on those points.
 
+**Original-units likelihood.** Linearized $R^2$ cannot rank two different $y$ transforms. With normal errors on
+$y' = T(y)$ and $\hat\sigma^2 = \mathrm{RSS}/n$, the original-units log-likelihood is
+
+$$
+\ell = -\frac n2\bigl(\ln 2\pi + 1 + \ln(\mathrm{RSS}/n)\bigr) + \sum_{i=1}^{n} \ln\lvert T'(y_i)\rvert.
+$$
+
+Only $T'(y)$ enters; $x$ is conditioned on. `CurveTransform.DerivY` returns $T'(y)$. The fit keeps
+$\sum\ln\lvert T'(y_i)\rvert$ as a running sum on `Add` / `Dec` / `Merge`. Built-in maps: identity $T' = 1$,
+$\ln y$ has $T' = 1/y$, signed offset $T' = 1/(a+\lvert y\rvert)$, unsigned offset $T' = 1/(y+a)$.
+A custom $y$ map without `DerivY` leaves $\ell$ NaN. AIC, AICc and BIC use $k = 3$ (slope, intercept, $\sigma$),
+plus one per offset tuned on the same data:
+
+$$
+\mathrm{AIC} = 2k - 2\ell, \qquad
+\mathrm{AICc} = \mathrm{AIC} + \frac{2k(k+1)}{n-k-1}, \qquad
+\mathrm{BIC} = k\ln n - 2\ell.
+$$
+
+AICc is NaN when $n \le k+1$. Two fits may be ranked only on the same original points
+(`FitLikelihood.DeltaAic` and the AICc / BIC twins). `FitLikelihood.ProfileLogOffset` reports $\ell$ over a
+log-spaced offset grid; it does not install a transform.
+
 **Log-space least squares.** Fitting $\ln y$ minimizes $\sum(\ln y_i - \ln \hat y_i)^2$, the squared *relative*
 (multiplicative) error, not $\sum (y_i - \hat y_i)^2$. The back-transformed exponential or power curve is therefore
 not the least-squares curve in $y$: it gives small values as much weight as large ones, and a different (non-linear)

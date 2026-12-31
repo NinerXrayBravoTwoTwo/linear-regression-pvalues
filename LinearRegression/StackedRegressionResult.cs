@@ -129,6 +129,25 @@ public readonly record struct StackedLevelFit(
     /// </summary>
     [JsonPropertyOrder(19)]
     public int ExcludedPointCount { get; init; }
+
+    /// <summary>
+    ///     Original-units log-likelihood of this level, k = 3. Not written to JSON; rebuilt from the
+    ///     stored level fit. NaN when that fit's <see cref="RegressionPvalue.LogLikelihood" /> is NaN.
+    /// </summary>
+    [JsonIgnore]
+    public double LogLikelihood { get; init; } = double.NaN;
+
+    /// <summary>AIC of this level, k = 3. Not written to JSON.</summary>
+    [JsonIgnore]
+    public double Aic { get; init; } = double.NaN;
+
+    /// <summary>AICc of this level, k = 3. NaN when n ≤ 4. Not written to JSON.</summary>
+    [JsonIgnore]
+    public double Aicc { get; init; } = double.NaN;
+
+    /// <summary>BIC of this level, k = 3. Not written to JSON.</summary>
+    [JsonIgnore]
+    public double Bic { get; init; } = double.NaN;
 }
 
 /// <summary>
@@ -373,6 +392,46 @@ public sealed class StackedRegressionResult
     public string? CurveName { get; init; }
 
     /// <summary>
+    ///     Joint original-units log-likelihood, Σ ℓⱼ. NaN when any level has NaN ℓ. Not written to JSON.
+    /// </summary>
+    [JsonIgnore]
+    public double LogLikelihood { get; init; } = double.NaN;
+
+    /// <summary>
+    ///     AIC of the stack, k = 3L + extraParameters. A tuned offset shared by the stack adds 1 per
+    ///     tuned axis, once. Not written to JSON. C# cannot pair a property and a same-name method,
+    ///     so the k = 3L value is <c>Aic()</c>.
+    /// </summary>
+    public double Aic(int extraParameters = 0) => StackedCriterion(extraParameters, aicc: false, bic: false);
+
+    /// <summary>AICc of the stack, k = 3L + extraParameters, n = Σ nⱼ. NaN when n ≤ k + 1.</summary>
+    public double Aicc(int extraParameters = 0) => StackedCriterion(extraParameters, aicc: true, bic: false);
+
+    /// <summary>BIC of the stack, k = 3L + extraParameters, n = Σ nⱼ.</summary>
+    public double Bic(int extraParameters = 0) => StackedCriterion(extraParameters, aicc: false, bic: true);
+
+    private double StackedCriterion(int extraParameters, bool aicc, bool bic)
+    {
+        if (extraParameters < 0 || double.IsNaN(LogLikelihood))
+            return double.NaN;
+        var levels = Levels.Count;
+        if (levels == 0)
+            return double.NaN;
+        var k = 3 * levels + extraParameters;
+        double n = 0;
+        foreach (var level in Levels)
+            n += level.N;
+        if (aicc && n <= k + 1)
+            return double.NaN;
+        if (double.IsPositiveInfinity(LogLikelihood))
+            return double.NegativeInfinity;
+        double ic = bic ? k * Math.Log(n) - 2.0 * LogLikelihood : 2.0 * k - 2.0 * LogLikelihood;
+        if (aicc)
+            ic += 2.0 * k * (k + 1) / (n - k - 1);
+        return double.IsNaN(ic) ? double.NaN : ic;
+    }
+
+    /// <summary>
     ///     Serialize this result to JSON: camelCase names, stable property order, indented.
     ///     Non-finite numbers (NaN, ±∞) are written as <c>null</c> (see
     ///     docs/stacked-regression-contract.md). Never throws for ordinary NaN data.
@@ -389,8 +448,70 @@ public sealed class StackedRegressionResult
     public static StackedRegressionResult FromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        return JsonSerializer.Deserialize<StackedRegressionResult>(json, JsonOptions)
-               ?? throw new JsonException("JSON deserialized to null.");
+        var result = JsonSerializer.Deserialize<StackedRegressionResult>(json, JsonOptions)
+                     ?? throw new JsonException("JSON deserialized to null.");
+        return result.RebuildLikelihood();
+    }
+
+    /// <summary>
+    ///     Rebuild in-memory ℓ, AIC, AICc and BIC from stored level points and the curve name.
+    ///     JSON does not carry those fields.
+    /// </summary>
+    internal StackedRegressionResult RebuildLikelihood()
+    {
+        var transform = ResolveTransform();
+        var levels = new StackedLevelFit[Levels.Count];
+        double stackEll = 0;
+        var stackOk = transform is not null;
+        for (var i = 0; i < Levels.Count; i++)
+        {
+            var level = Levels[i];
+            double ell = double.NaN, aic = double.NaN, aicc = double.NaN, bic = double.NaN;
+            if (transform is not null)
+            {
+                var points = new List<(double x, double y)>(level.Points.Count);
+                foreach (var p in level.Points)
+                    points.Add((p.X, p.Y));
+                var fit = new RegressionPvalue(points, transform);
+                ell = fit.LogLikelihood;
+                aic = fit.Aic();
+                aicc = fit.Aicc();
+                bic = fit.Bic();
+            }
+
+            levels[i] = level with
+            {
+                LogLikelihood = ell,
+                Aic = aic,
+                Aicc = aicc,
+                Bic = bic
+            };
+            if (double.IsNaN(ell))
+                stackOk = false;
+            else
+                stackEll += ell;
+        }
+
+        return new StackedRegressionResult(SchemaVersion, ConfidenceLevel, XGrid, levels, Displacements,
+            UnpairedCounts, SlopeComparisons)
+        {
+            SlopeHomogeneity = SlopeHomogeneity,
+            Axes = Axes,
+            Curve = Curve,
+            CurveName = CurveName,
+            LogLikelihood = stackOk ? stackEll : double.NaN
+        };
+    }
+
+    private CurveTransform? ResolveTransform()
+    {
+        if (Curve != CurveFit.Custom)
+        {
+            try { return CurveTransform.For(Curve); }
+            catch (ArgumentOutOfRangeException) { return null; }
+        }
+
+        return CurveTransform.TryFromLogOffsetName(CurveName);
     }
 
     internal static readonly JsonSerializerOptions JsonOptions = CreateOptions();
