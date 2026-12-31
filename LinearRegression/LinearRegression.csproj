@@ -23,7 +23,7 @@
 		<!-- NuGet metadata -->
 		<PackageId>LinearRegression.Pvalues</PackageId>
 		<PackageIcon>icon.png</PackageIcon>
-		<Version>2.3.0</Version>
+		<Version>2.4.0</Version>
 		<Authors>Jillian England</Authors>
 		<Company>Hyperfaceted</Company>
 		<Copyright>Copyright © Jillian England 2001–2026</Copyright>
@@ -36,7 +36,7 @@
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<!-- Matches LICENSE (GNU AGPL v3); "or later" per Jill, 2026-11-20. Was LGPL-3.0-or-later. -->
 		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
-		<PackageReleaseNotes>2.3.0: minor version, new API, no breaking changes. Per-axis log-offset overloads SignedLogXY(ax, ay) and UnsignedLogXY(ax, ay): each axis uses the 2.2.0 signed or unsigned map with its own offset. Equal offsets keep the one-argument Name; unequal offsets use signed-log-xy(ax=...,ay=...) / unsigned-log-xy(ax=...,ay=...). Invalid offsets throw ArgumentOutOfRangeException naming ax or ay. [Serializable] was removed from library types; that attribute only applied to legacy BinaryFormatter (removed in .NET 9), and JSON is unchanged. Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
+		<PackageReleaseNotes>2.4.0: minor version, new API, no breaking changes. Original-units Gaussian log-likelihood on RegressionPvalue: LogLikelihood, Aic, Aicc and Bic (k = 3, plus extraParameters). CurveTransform.DerivY supplies T'(y). FitLikelihood.DeltaAic / DeltaAicc / DeltaBic compare two fits on the same original sample. FitLikelihood.ProfileLogOffset reports ℓ over log offsets and does not install a transform. Stacked fits expose the same scores in memory; stacked JSON is unchanged. Full notes: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/blob/main/CHANGELOG.md</PackageReleaseNotes>
 		<IncludeSymbols>true</IncludeSymbols>
 		<!-- Modern symbol package format -->
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
