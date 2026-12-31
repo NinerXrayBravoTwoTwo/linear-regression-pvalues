@@ -325,6 +325,8 @@ Non-finite numbers become JSON `null`. Slope tests use the linearized slope.
 | `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
+- **Version 2.4.1:  December 30, 2026** (bug fixes, no public API changes):
+- `FitLikelihood.ProfileLogOffset` ranks and selects linear and plain-log limits only on the same retained original points as the profiled fits. A signed y-offset profile with `OutOfDomainPoints.Drop`, a held x offset, and negative x used to let the unsigned plain-log candidate drop those rows and win on a different sample. Some profile limit candidates now report NaN instead of a value from a different point set.
 - **Version 2.4.0:  December 30, 2026** (new API, no breaking changes):
 - Original-units Gaussian log-likelihood on `RegressionPvalue`: `LogLikelihood`, `Aic()`, `Aicc()` and `Bic()` (k = 3, plus `extraParameters` for offsets tuned on the same data). σ² = RSS/n. `CurveTransform.DerivY` supplies T′(y). `FitLikelihood.DeltaAic` / `DeltaAicc` / `DeltaBic` compare two fits on the same original sample. `FitLikelihood.ProfileLogOffset` reports ℓ over log offsets and does not install a transform. Limit candidates in that report use the same retained original points as the profiled fits. Stacked fits expose the same scores in memory; stacked JSON is unchanged (`schemaVersion` stays 1).
 - **Version 2.3.0:  December 30, 2026** (new API, no breaking changes):
