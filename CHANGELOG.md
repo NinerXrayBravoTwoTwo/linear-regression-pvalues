@@ -5,6 +5,12 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-30
+
+Patch version (semantic versioning): bug fixes only, no public API changes.
+Some `FitLikelihood.ProfileLogOffset` limit candidates now report NaN instead
+of a value from a different point set.
+
 ### Fixed
 - `FitLikelihood.ProfileLogOffset` no longer ranks or selects a linear or plain-log limit whose retained original points differ from the profiled fits. A signed y-offset profile with `OutOfDomainPoints.Drop`, a held x offset, and negative x used to let the unsigned plain-log candidate drop those rows and win on a different sample. The signed a → 0 edge now keeps the signed map on the other axis, so Drop and Include use the same points. A limit that would still change the retained set is reported as NaN. Unsigned sweeps still return NaN when Drop would change the set across the grid; a linear limit that would keep rows the unsigned fits dropped is NaN.
 
@@ -411,7 +417,8 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.4.1...HEAD
+[2.4.1]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.1.0...v2.2.0
