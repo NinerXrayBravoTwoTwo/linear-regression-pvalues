@@ -106,7 +106,7 @@ is the number skipped.
 | Entry point | Use it when |
 |---|---|
 | `DeltaAic(a, b, extraA = 0, extraB = 0)`, `DeltaAicc`, `DeltaBic` | AIC_a − AIC_b (negative means a ranks better). NaN when N, ExcludedPointCount, or recovered original points differ |
-| `ProfileLogOffset(points, mode, axis, min, max, …)` | report ℓ over a log-spaced offset grid, with a refined maximizer and a profile interval. Does not install a transform |
+| `ProfileLogOffset(points, mode, axis, min, max, …)` | report ℓ over a log-spaced offset grid, with a refined maximizer and a profile interval. Does not install a transform. Limit candidates use the same retained original points; a mismatching limit is NaN |
 | `ProfileLogOffset(levels, …)` | the same report on a stack: one shared offset and stacked ℓ |
 
 ## `SlopeComparisons` — K ≥ 2 linearized slopes

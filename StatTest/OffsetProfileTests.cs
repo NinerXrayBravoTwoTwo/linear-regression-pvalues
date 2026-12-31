@@ -107,6 +107,78 @@ public class OffsetProfileTests
         Assert.True(double.IsNaN(report.BestLogLikelihood));
     }
 
+    /// <summary>
+    ///     Signed y-offset profile, x held at 100, with a few negative x. Drop used to let the
+    ///     unsigned plain-log candidate keep only the x ≥ 0 rows.
+    /// </summary>
+    private static readonly List<(double x, double y)> SignedDropNegativeX =
+    [
+        (-8, 2.0), (-5, 2.4), (-2, 3.5),
+        (1, 4.1), (2, 6.8), (3, 8.2), (4, 11.5), (5, 15.0),
+        (6, 16.0), (7, 18.0), (8, 20.0), (9, 22.0)
+    ];
+
+    public static TheoryData<bool> DropFlags => new() { false, true };
+
+    [Theory]
+    [MemberData(nameof(DropFlags))]
+    public void SignedY_HeldX_NegativeX_DropAndIncludeSharePointSet(bool drop)
+    {
+        var outOfDomain = drop ? OutOfDomainPoints.Drop : OutOfDomainPoints.Include;
+        var report = FitLikelihood.ProfileLogOffset(SignedDropNegativeX, LogOffsetMode.Signed,
+            LogOffsetProfileAxis.Y, 0.1, 100, fixedOtherOffset: 100, outOfDomain: outOfDomain);
+
+        var sameSetPlain = SameSetSignedPlainLog(SignedDropNegativeX, 100, outOfDomain);
+        var unsignedSubset = new RegressionPvalue(SignedDropNegativeX, CurveTransform.UnsignedLogXY(100, 0),
+            OutOfDomainPoints.Drop);
+
+        Assert.Equal(12, sameSetPlain.N);
+        Assert.Equal(9, unsignedSubset.N);
+        Assert.Equal(sameSetPlain.LogLikelihood, report.PlainLogLogLikelihood, Tol);
+        Assert.NotEqual(unsignedSubset.LogLikelihood, report.PlainLogLogLikelihood);
+        Assert.Equal(sameSetPlain.LogLikelihood, report.BestLogLikelihood, Tol);
+        Assert.Equal(0.0, report.BestOffset, Tol);
+
+        var include = FitLikelihood.ProfileLogOffset(SignedDropNegativeX, LogOffsetMode.Signed,
+            LogOffsetProfileAxis.Y, 0.1, 100, fixedOtherOffset: 100, outOfDomain: OutOfDomainPoints.Include);
+        Assert.Equal(include.BestOffset, report.BestOffset, Tol);
+        Assert.Equal(include.BestLogLikelihood, report.BestLogLikelihood, Tol);
+        Assert.Equal(include.PlainLogLogLikelihood, report.PlainLogLogLikelihood, Tol);
+        Assert.Equal(include.LinearLimitLogLikelihood, report.LinearLimitLogLikelihood, Tol);
+    }
+
+    [Fact]
+    public void SignedY_HeldX_NegativeX_StackedDropMatchesInclude()
+    {
+        var levels = new[]
+        {
+            new StackedLevelInput(1, "lo", SignedDropNegativeX.Take(6).ToList()),
+            new StackedLevelInput(2, "hi", SignedDropNegativeX.Skip(6).ToList())
+        };
+        var drop = FitLikelihood.ProfileLogOffset(levels, LogOffsetMode.Signed, LogOffsetProfileAxis.Y,
+            0.1, 100, fixedOtherOffset: 100, outOfDomain: OutOfDomainPoints.Drop);
+        var include = FitLikelihood.ProfileLogOffset(levels, LogOffsetMode.Signed, LogOffsetProfileAxis.Y,
+            0.1, 100, fixedOtherOffset: 100, outOfDomain: OutOfDomainPoints.Include);
+        Assert.Equal(include.BestOffset, drop.BestOffset, Tol);
+        Assert.Equal(include.BestLogLikelihood, drop.BestLogLikelihood, Tol);
+        Assert.Equal(include.PlainLogLogLikelihood, drop.PlainLogLogLikelihood, Tol);
+        Assert.False(double.IsNaN(drop.PlainLogLogLikelihood));
+    }
+
+    [Fact]
+    public void UnsignedY_DropNegativeY_LinearLimitNaNWhenPointSetDiffers()
+    {
+        var pts = new List<(double x, double y)>
+        {
+            (1, -1), (2, 2.4), (3, 3.5), (4, 4.1), (5, 6.8), (6, 8.2), (7, 11.5), (8, 15.0)
+        };
+        var report = FitLikelihood.ProfileLogOffset(pts, LogOffsetMode.Unsigned, LogOffsetProfileAxis.Y,
+            0.1, 10, outOfDomain: OutOfDomainPoints.Drop);
+        Assert.False(double.IsNaN(report.BestLogLikelihood));
+        Assert.True(double.IsNaN(report.LinearLimitLogLikelihood));
+        Assert.True(double.IsNaN(report.PlainLogLogLikelihood));
+    }
+
     [Fact]
     public void StackedProfile_UsesSharedOffsetAndStackedLikelihood()
     {
@@ -123,5 +195,19 @@ public class OffsetProfileTests
         Assert.Equal(stackedEll, report.Points[10].LogLikelihood, Tol);
         Assert.False(double.IsNaN(report.BestLogLikelihood));
         Assert.Equal(41, report.Points.Count);
+    }
+
+    private static RegressionPvalue SameSetSignedPlainLog(
+        List<(double x, double y)> points, double ax, OutOfDomainPoints outOfDomain)
+    {
+        var sx = CurveTransform.SignedLogX(ax);
+        var transform = new CurveTransform(
+            "signed-x+plain-log-y",
+            w => sx.Apply(w, 1.0).x,
+            y => y > 0 ? Math.Log(y) : double.NaN,
+            sx.InverseX,
+            Math.Exp,
+            y => y > 0 ? 1.0 / y : double.NaN);
+        return new RegressionPvalue(points, transform, outOfDomain);
     }
 }

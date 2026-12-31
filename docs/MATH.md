@@ -346,7 +346,8 @@ $$
 
 AICc is NaN when $n \le k+1$. Two fits may be ranked only on the same original points
 (`FitLikelihood.DeltaAic` and the AICc / BIC twins). `FitLikelihood.ProfileLogOffset` reports $\ell$ over a
-log-spaced offset grid; it does not install a transform.
+log-spaced offset grid; it does not install a transform. Limit candidates in that report use the same
+retained original points as the profiled fits.
 
 **Log-space least squares.** Fitting $\ln y$ minimizes $\sum(\ln y_i - \ln \hat y_i)^2$, the squared *relative*
 (multiplicative) error, not $\sum (y_i - \hat y_i)^2$. The back-transformed exponential or power curve is therefore

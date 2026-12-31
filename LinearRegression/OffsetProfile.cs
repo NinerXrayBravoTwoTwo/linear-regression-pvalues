@@ -70,12 +70,16 @@ public sealed class OffsetProfileReport
     /// <summary>Upper end of the profile interval. +∞ when the linear limit stays inside the interior cutoff.</summary>
     public double IntervalUpper { get; init; } = double.NaN;
 
-    /// <summary>ℓ of the identity fit, or of the fit that leaves the profiled axis untransformed.</summary>
+    /// <summary>
+    ///     ℓ of the identity fit, or of the fit that leaves the profiled axis untransformed. NaN when
+    ///     that fit would keep a different original point set than the profiled candidates.
+    /// </summary>
     public double LinearLimitLogLikelihood { get; init; } = double.NaN;
 
     /// <summary>
-    ///     Unsigned a = 0 ℓ, or the signed a → 0⁺ plain-log ℓ on same-sign data. NaN when that fit is
-    ///     out of domain.
+    ///     Unsigned a = 0 ℓ, or the signed a → 0⁺ plain-log ℓ on same-sign data. The other axis keeps
+    ///     the same map as the profiled fits (signed stays signed, including a held offset). NaN when
+    ///     that fit is out of domain or would keep a different original point set.
     /// </summary>
     public double PlainLogLogLikelihood { get; init; } = double.NaN;
 
@@ -100,6 +104,10 @@ public static partial class FitLikelihood
     /// <summary>
     ///     Profile original-units ℓ over a log offset. Report only: the winning transform is not
     ///     installed on a fit. Invalid range throws. Ordinary bad data returns NaN fields.
+    ///     Every candidate that is compared or selected, including the linear and plain-log limits,
+    ///     uses the same retained original points. A limit whose retained set would differ is reported
+    ///     as NaN and is not selected. Unsigned sweeps still return NaN when Drop would change the
+    ///     retained set across the offset grid.
     /// </summary>
     /// <param name="points">Raw (x, y) points.</param>
     /// <param name="mode">Signed or unsigned.</param>
@@ -134,7 +142,8 @@ public static partial class FitLikelihood
 
     /// <summary>
     ///     Stacked profile: one shared offset (or one shared pair) and stacked ℓ = Σ ℓⱼ.
-    ///     Jill's rule still holds: every level uses the same transform.
+    ///     Jill's rule still holds: every level uses the same transform. Limit candidates use the
+    ///     same retained original points as the profiled fits, at every level.
     /// </summary>
     public static OffsetProfileReport ProfileLogOffset(
         IEnumerable<StackedLevelInput> levels,
@@ -221,6 +230,9 @@ public static partial class FitLikelihood
         double confidenceLevel,
         OutOfDomainPoints outOfDomain)
     {
+        if (mode == LogOffsetMode.Unsigned && JointDropWouldChangeSet(groups, minOffset, maxOffset, gridCount, outOfDomain))
+            return NanReport();
+
         var grid = LogGrid(mode, minOffset, maxOffset, gridCount);
         var table = new List<OffsetProfilePoint>(grid.Length * grid.Length);
         var bestEll = double.NegativeInfinity;
@@ -253,8 +265,11 @@ public static partial class FitLikelihood
             (bestAx, bestAy, bestEll) = RefineJoint(groups, mode, bestAx, bestAy, minOffset, maxOffset, outOfDomain);
         }
 
-        var linear = EvaluateLinearLimit(groups, mode, LogOffsetProfileAxis.Joint, null, true, outOfDomain);
-        var plain = EvaluatePlainLog(groups, mode, LogOffsetProfileAxis.Joint, outOfDomain);
+        var reference = JointTransform(mode, minOffset, minOffset);
+        var linear = CompatibleLimit(groups, EvaluateLinearLimit(groups, mode, LogOffsetProfileAxis.Joint, null, true, outOfDomain),
+            LinearLimitTransform(mode, LogOffsetProfileAxis.Joint, null, true), reference, outOfDomain);
+        var plain = CompatibleLimit(groups, EvaluatePlainLog(groups, mode, LogOffsetProfileAxis.Joint, outOfDomain),
+            PlainLogTransform(mode, LogOffsetProfileAxis.Joint, null, true), reference, outOfDomain);
         if (double.IsFinite(plain.LogLikelihood) && plain.LogLikelihood > bestEll)
         {
             bestEll = plain.LogLikelihood;
@@ -338,8 +353,15 @@ public static partial class FitLikelihood
             }
         }
 
-        var linear = EvaluateLinearLimit(groups, mode, axis, fixedOtherOffset, otherAxisIdentity, outOfDomain);
-        var plain = EvaluatePlainLog(groups, mode, axis, outOfDomain, fixedOtherOffset, otherAxisIdentity);
+        var reference = profileOther
+            ? JointTransform(mode, minOffset, minOffset)
+            : MakeTransform(mode, axis, minOffset, fixedOtherOffset, otherAxisIdentity);
+        var linear = CompatibleLimit(groups,
+            EvaluateLinearLimit(groups, mode, axis, fixedOtherOffset, otherAxisIdentity, outOfDomain),
+            LinearLimitTransform(mode, axis, fixedOtherOffset, otherAxisIdentity), reference, outOfDomain);
+        var plain = CompatibleLimit(groups,
+            EvaluatePlainLog(groups, mode, axis, outOfDomain, fixedOtherOffset, otherAxisIdentity),
+            PlainLogTransform(mode, axis, fixedOtherOffset, otherAxisIdentity), reference, outOfDomain);
 
         if (anyFinite)
             (bestA, bestEll) = RefineOneAxis(groups, mode, axis, bestA, minOffset, maxOffset,
@@ -408,6 +430,54 @@ public static partial class FitLikelihood
                 retained = count;
             else if (retained != count)
                 return true;
+        }
+
+        return false;
+    }
+
+    private static bool JointDropWouldChangeSet(
+        List<IReadOnlyList<(double x, double y)>> groups,
+        double minOffset,
+        double maxOffset,
+        int gridCount,
+        OutOfDomainPoints outOfDomain)
+    {
+        if (outOfDomain != OutOfDomainPoints.Drop && !HasZeroCoordinate(groups))
+            return false;
+
+        int? retained = null;
+        foreach (var a in CandidateOffsets(LogOffsetMode.Unsigned, minOffset, maxOffset, gridCount))
+        {
+            var count = 0;
+            var transform = JointTransform(LogOffsetMode.Unsigned, a, a);
+            foreach (var group in groups)
+            {
+                foreach (var (x, y) in group)
+                {
+                    var (tx, ty) = transform.Apply(x, y);
+                    if (double.IsFinite(tx) && double.IsFinite(ty))
+                        count++;
+                }
+            }
+
+            if (retained is null)
+                retained = count;
+            else if (retained != count)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasZeroCoordinate(List<IReadOnlyList<(double x, double y)>> groups)
+    {
+        foreach (var group in groups)
+        {
+            foreach (var (x, y) in group)
+            {
+                if (x == 0 || y == 0)
+                    return true;
+            }
         }
 
         return false;
@@ -566,28 +636,27 @@ public static partial class FitLikelihood
         double? fixedOtherOffset,
         bool otherAxisIdentity,
         OutOfDomainPoints outOfDomain)
+        => EvaluateTransform(groups, LinearLimitTransform(mode, axis, fixedOtherOffset, otherAxisIdentity), outOfDomain);
+
+    private static CurveTransform LinearLimitTransform(
+        LogOffsetMode mode,
+        LogOffsetProfileAxis axis,
+        double? fixedOtherOffset,
+        bool otherAxisIdentity)
     {
-        _ = mode;
-        CurveTransform transform;
+        _ = otherAxisIdentity;
         if (axis == LogOffsetProfileAxis.Joint)
-            transform = CurveTransform.Linear;
-        else if (axis == LogOffsetProfileAxis.Y)
+            return CurveTransform.Linear;
+        if (axis == LogOffsetProfileAxis.Y)
         {
             if (fixedOtherOffset is double ax)
-                transform = mode == LogOffsetMode.Signed ? CurveTransform.SignedLogX(ax) : CurveTransform.UnsignedLogX(ax);
-            else
-                transform = CurveTransform.Linear;
-        }
-        else
-        {
-            if (fixedOtherOffset is double ay)
-                transform = mode == LogOffsetMode.Signed ? CurveTransform.SignedLogY(ay) : CurveTransform.UnsignedLogY(ay);
-            else
-                transform = CurveTransform.Linear;
+                return mode == LogOffsetMode.Signed ? CurveTransform.SignedLogX(ax) : CurveTransform.UnsignedLogX(ax);
+            return CurveTransform.Linear;
         }
 
-        _ = otherAxisIdentity;
-        return EvaluateTransform(groups, transform, outOfDomain);
+        if (fixedOtherOffset is double ay)
+            return mode == LogOffsetMode.Signed ? CurveTransform.SignedLogY(ay) : CurveTransform.UnsignedLogY(ay);
+        return CurveTransform.Linear;
     }
 
     private static Eval EvaluatePlainLog(
@@ -598,47 +667,150 @@ public static partial class FitLikelihood
         double? fixedOtherOffset = null,
         bool otherAxisIdentity = true)
     {
-        if (!AllSameSignForPlainLog(groups, axis))
+        if (!PlainLogAxesPositive(groups, axis, fixedOtherOffset, otherAxisIdentity))
             return new Eval(double.NaN, double.NaN, double.NaN);
 
-        CurveTransform transform;
-        if (axis == LogOffsetProfileAxis.Y)
-        {
-            if (fixedOtherOffset is double ax)
-                transform = CurveTransform.UnsignedLogXY(ax, 0);
-            else if (!otherAxisIdentity)
-                transform = CurveTransform.UnsignedLogY(0);
-            else
-                transform = CurveTransform.UnsignedLogY(0);
-        }
-        else if (axis == LogOffsetProfileAxis.X)
-        {
-            if (fixedOtherOffset is double ay)
-                transform = CurveTransform.UnsignedLogXY(0, ay);
-            else
-                transform = CurveTransform.UnsignedLogX(0);
-        }
-        else
-            transform = CurveTransform.UnsignedLogXY(0, 0);
-
-        _ = mode;
-        return EvaluateTransform(groups, transform, outOfDomain);
+        return EvaluateTransform(groups, PlainLogTransform(mode, axis, fixedOtherOffset, otherAxisIdentity), outOfDomain);
     }
 
-    private static bool AllSameSignForPlainLog(List<IReadOnlyList<(double x, double y)>> groups, LogOffsetProfileAxis axis)
+    /// <summary>
+    ///     Plain ln is defined only for w &gt; 0. Check every axis that takes the a → 0 edge.
+    ///     A held signed offset keeps negatives; a held unsigned offset is left to the transform.
+    /// </summary>
+    private static bool PlainLogAxesPositive(
+        List<IReadOnlyList<(double x, double y)>> groups,
+        LogOffsetProfileAxis axis,
+        double? fixedOtherOffset,
+        bool otherAxisIdentity)
     {
+        var plainX = axis != LogOffsetProfileAxis.Y
+                     || (fixedOtherOffset is null && !otherAxisIdentity);
+        var plainY = axis != LogOffsetProfileAxis.X
+                     || (fixedOtherOffset is null && !otherAxisIdentity);
+
         foreach (var group in groups)
         {
             foreach (var (x, y) in group)
             {
-                if (axis != LogOffsetProfileAxis.X && !(y > 0))
+                if (plainX && !(x > 0))
                     return false;
-                if (axis != LogOffsetProfileAxis.Y && !(x > 0))
+                if (plainY && !(y > 0))
                     return false;
             }
         }
 
         return true;
+    }
+
+    private static CurveTransform PlainLogTransform(
+        LogOffsetMode mode,
+        LogOffsetProfileAxis axis,
+        double? fixedOtherOffset,
+        bool otherAxisIdentity)
+    {
+        var signed = mode == LogOffsetMode.Signed;
+        if (axis == LogOffsetProfileAxis.Joint
+            || (fixedOtherOffset is null && !otherAxisIdentity))
+            return CurveTransform.UnsignedLogXY(0, 0);
+
+        if (axis == LogOffsetProfileAxis.Y)
+        {
+            if (fixedOtherOffset is double ax)
+                return signed ? SignedXPlusPlainLnY(ax) : CurveTransform.UnsignedLogXY(ax, 0);
+            return CurveTransform.UnsignedLogY(0);
+        }
+
+        if (fixedOtherOffset is double ay)
+            return signed ? PlainLnXPlusSignedY(ay) : CurveTransform.UnsignedLogXY(0, ay);
+        return CurveTransform.UnsignedLogX(0);
+    }
+
+    private static CurveTransform SignedXPlusPlainLnY(double ax)
+    {
+        var sx = CurveTransform.SignedLogX(ax);
+        return new CurveTransform(
+            sx.Name + "+plain-log-y",
+            w => sx.Apply(w, 1.0).x,
+            PlainLn,
+            sx.InverseX,
+            Math.Exp,
+            ReciprocalPositive);
+    }
+
+    private static CurveTransform PlainLnXPlusSignedY(double ay)
+    {
+        var sy = CurveTransform.SignedLogY(ay);
+        return new CurveTransform(
+            "plain-log-x+" + sy.Name,
+            PlainLn,
+            w => sy.Apply(1.0, w).y,
+            Math.Exp,
+            sy.InverseY,
+            sy.DerivY);
+    }
+
+    private static double PlainLn(double w) => w > 0 ? Math.Log(w) : double.NaN;
+
+    private static double ReciprocalPositive(double w) => w > 0 ? 1.0 / w : double.NaN;
+
+    private static CurveTransform JointTransform(LogOffsetMode mode, double ax, double ay)
+        => mode == LogOffsetMode.Signed ? CurveTransform.SignedLogXY(ax, ay) : CurveTransform.UnsignedLogXY(ax, ay);
+
+    /// <summary>
+    ///     ℓ may be ranked only on the same original points. A limit that would keep a different
+    ///     retained set is reported as NaN and is not selected.
+    /// </summary>
+    private static Eval CompatibleLimit(
+        List<IReadOnlyList<(double x, double y)>> groups,
+        Eval eval,
+        CurveTransform candidate,
+        CurveTransform reference,
+        OutOfDomainPoints outOfDomain)
+    {
+        if (double.IsNaN(eval.LogLikelihood))
+            return eval;
+        return SameRetainedPoints(groups, candidate, reference, outOfDomain)
+            ? eval
+            : new Eval(double.NaN, double.NaN, double.NaN);
+    }
+
+    private static bool SameRetainedPoints(
+        List<IReadOnlyList<(double x, double y)>> groups,
+        CurveTransform candidate,
+        CurveTransform reference,
+        OutOfDomainPoints outOfDomain)
+    {
+        if (outOfDomain != OutOfDomainPoints.Drop)
+            return true;
+
+        for (var g = 0; g < groups.Count; g++)
+        {
+            var left = RetainedOriginalPoints(groups[g], candidate);
+            var right = RetainedOriginalPoints(groups[g], reference);
+            if (left.Count != right.Count)
+                return false;
+            for (var i = 0; i < left.Count; i++)
+            {
+                if (left[i].x != right[i].x || left[i].y != right[i].y)
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static List<(double x, double y)> RetainedOriginalPoints(
+        IReadOnlyList<(double x, double y)> group, CurveTransform transform)
+    {
+        var kept = new List<(double x, double y)>(group.Count);
+        foreach (var (x, y) in group)
+        {
+            var (tx, ty) = transform.Apply(x, y);
+            if (double.IsFinite(tx) && double.IsFinite(ty))
+                kept.Add((x, y));
+        }
+
+        return kept;
     }
 
     private static Eval EvaluateTransform(

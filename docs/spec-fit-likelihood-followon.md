@@ -89,6 +89,8 @@ Do **not** evaluate a huge finite \(a\) as a stand-in for the linear limit. Unsi
 
 **Signed \(a = 0\) is rejected** by the factory. On \(y > 0\), signed and unsigned maps share RSS, Jacobian, and \(\ell\), so signed \(a_y \to 0^+\) approaches the same plain-log \(\ell\). On mixed-sign \(y\), that identification fails: signed \(a \to 0^+\) is not \(\ln\lvert y\rvert\).
 
+The signed a → 0 edge is plain \(\ln\) only on the axis whose offset is going to 0. Any other axis keeps the same map as the profiled fits: a held signed offset stays signed, so negative coordinates on that axis remain in the sample. Replacing that held axis with an unsigned map is a different point set whenever a coordinate is negative.
+
 ### 2.3 Grid, then a 1-D search
 
 **Recommendation.** Build the profile table on a **log-spaced** grid. \(a\) is a scale parameter (per-axis spec: \(T_a(w) = T_1(w/a)\)). Decade sweeps (\(1, 10, 100\)) are already log-spaced. Then refine the maximizer by a bounded 1-D search on \(\ln a\) (golden section or Brent). A search alone hides the shape the caller needs in order to see whether \(30\), \(100\), and the linear limit sit on one plateau. A grid alone can miss the peak between nodes.
@@ -118,8 +120,8 @@ Return a report object:
 | `BestOffset` / `BestOffsetX`, `BestOffsetY` | refined maximizer; NaN when every \(\ell\) is NaN |
 | `BestLogLikelihood` | \(\ell\) at that maximizer |
 | `IntervalLower`, `IntervalUpper` | profile interval at the requested level |
-| `LinearLimitLogLikelihood` | \(\ell\) of the identity (or untransformed-axis) fit |
-| `PlainLogLogLikelihood` | unsigned \(a = 0\), or NaN when that fit is out of domain |
+| `LinearLimitLogLikelihood` | \(\ell\) of the identity (or untransformed-axis) fit; NaN when that fit would keep a different original point set |
+| `PlainLogLogLikelihood` | unsigned \(a = 0\), or the signed \(a \to 0^+\) plain-log \(\ell\) on same-sign data, with the other axis mapped as in the profiled fits; NaN when that fit is out of domain or would keep a different original point set |
 | `IntervalReachesLinearLimit` | true when the interval is unbounded above |
 | `IntervalReachesPlainLogLimit` | true when the interval reaches unsigned \(a = 0\), or signed \(a \to 0^+\) on same-sign data |
 
@@ -158,6 +160,8 @@ A finite grid that stops at \(a_{\max}\) does not by itself mean the interval is
 ### 2.6 Point sets, stacking, \(k\)
 
 Unsigned mode requires every coordinate that the sweep transforms to stay \(\ge 0\) for **every** \(a\) in the sweep, including \(a = 0\) if that edge is evaluated. Then every \(a\) uses the same points. A point that is valid at \(a = 2\) and invalid at \(a = 0\) (\(w = 0\)) makes a comparison of those two \(\ell\) values invalid unless both fits drop the same rows. If `Drop` would change the retained set anywhere on the sweep, the helper returns NaN rather than rank mixed subsets. Signed mode keeps every finite point.
+
+Every candidate that is compared or selected in one profile, including the linear limit and the plain-log edge, uses that same retained original point set. A signed profile with `Drop` still keeps every finite point on the signed maps. The plain-log candidate is therefore evaluated with the signed map on any axis that is not taking the \(a \to 0\) edge. If a limit fit would still retain a different original sample — for example an unsigned `Drop` profile whose linear (identity) limit would keep a negative coordinate the unsigned fits omitted — that limit's \(\ell\) is NaN and is not selected. Returning NaN for the whole unsigned report remains the rule when the unsigned grid itself would change the retained set.
 
 `StackedRegression` uses one `CurveTransform` for every level. The profile uses one shared \(a\) (or one shared pair \((a_x, a_y)\)) and the stacked \(\ell = \sum_j \ell_j\). Jill's rule still holds: all stacked members use the same fit and the same transforms. A per-level offset is out of this report.
 
@@ -209,6 +213,8 @@ This set is nearly exponential, so the profile prefers a small \(a_y\). The same
 - `SignedLogXY(ax, 2)` Jacobian independent of \(a_x\); RSS changes with \(a_x\).
 - Profile of §2.8: best \(\ell\) at the plain-log edge, interval upper end \(1.22799291575\) at \(95\%\), `IntervalReachesLinearLimit` false.
 - Unsigned sweep that includes \(a = 0\) with a zero coordinate: NaN when `Drop` would change the retained set.
+- Signed y-offset profile, x held at a fixed offset, `Drop`, and a few negative x: Drop and Include share `BestOffset`, `BestLogLikelihood`, and `PlainLogLogLikelihood`. The plain-log \(\ell\) is the signed-x plus \(\ln y\) fit on every finite point, not the unsigned fit that drops negative x.
+- Unsigned `Drop` with a negative transformed coordinate: the unsigned grid may rank the retained subset; `LinearLimitLogLikelihood` is NaN because the identity fit would keep the dropped rows.
 - Stacked profile uses one shared offset and stacked \(\ell\).
 - Invalid range throws; empty or poisoned data returns NaN fields.
 

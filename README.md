@@ -303,8 +303,8 @@ The reconstructed raw sums on a `FromCenteredSums` fit (`Sx2` and the rest) can 
 | Member | Kind | Notes |
 |---|---|---|
 | `DeltaAic(a, b, extraParametersA = 0, extraParametersB = 0)`, `DeltaAicc(...)`, `DeltaBic(...)` | static methods | AIC_a − AIC_b (and the AICc / BIC twins). Negative means `a` ranks better. NaN when either score is NaN, `N` differs, `ExcludedPointCount` differs, or both fits store points and the recovered original (x, y) multisets differ. Null arguments throw `ArgumentNullException` |
-| `ProfileLogOffset(points, mode, axis, minOffset, maxOffset, ...)` | static method | report of ℓ over a log-spaced offset grid, with a refined maximizer and a profile interval. Does not install a transform. Invalid range throws; ordinary bad data returns NaN fields |
-| `ProfileLogOffset(levels, ...)` | static method | stacked profile: one shared offset and stacked ℓ |
+| `ProfileLogOffset(points, mode, axis, minOffset, maxOffset, ...)` | static method | report of ℓ over a log-spaced offset grid, with a refined maximizer and a profile interval. Does not install a transform. Invalid range throws; ordinary bad data returns NaN fields. Limit candidates use the same retained original points as the profiled fits; a mismatching limit is NaN |
+| `ProfileLogOffset(levels, ...)` | static method | stacked profile: one shared offset and stacked ℓ. Same identical-point-set rule at every level |
 
 ### `SlopeComparisons` — linearized slopes, two or more fits
 
