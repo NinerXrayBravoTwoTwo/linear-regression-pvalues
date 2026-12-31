@@ -5,6 +5,9 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Fixed
+- `FitLikelihood.ProfileLogOffset` no longer ranks or selects a linear or plain-log limit whose retained original points differ from the profiled fits. A signed y-offset profile with `OutOfDomainPoints.Drop`, a held x offset, and negative x used to let the unsigned plain-log candidate drop those rows and win on a different sample. The signed a → 0 edge now keeps the signed map on the other axis, so Drop and Include use the same points. A limit that would still change the retained set is reported as NaN. Unsigned sweeps still return NaN when Drop would change the set across the grid; a linear limit that would keep rows the unsigned fits dropped is NaN.
+
 ## [2.4.0] - 2026-12-30
 
 Minor version (semantic versioning): adds new public API (original-units

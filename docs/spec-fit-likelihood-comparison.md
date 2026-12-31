@@ -209,6 +209,7 @@ R `logLik.lm` uses \(\mathrm{RSS}/n\). `summary(lm)$sigma` uses \(n-2\). Mixing 
 - `OutOfDomainPoints.Drop`: the point is omitted, `N` falls, `ExcludedPointCount` rises. A \(\ln y\) fit that drops every \(y \le 0\) is a likelihood on a **subset**. Comparing it with a signed-log fit that kept every point is invalid, even if both \(\ell\) values are finite.
 - Equal `N` is necessary and not sufficient: two Drop fits can keep different subsets of the same size.
 - The helper therefore requires equal `N`, equal `ExcludedPointCount`, and matching recovered original points (§3.4). Callers who compare properties by hand must apply the same rule.
+- `FitLikelihood.ProfileLogOffset` uses the same rule inside one report: every candidate that is compared or selected, including the linear and plain-log limits, keeps the same original points. A limit that would retain a different sample is reported as NaN.
 
 `N + ExcludedPointCount` equals the points offered at construction. After later `Add` / `Dec` that identity still describes the current instance, not a sibling fit.
 
