@@ -2,6 +2,8 @@
 
 Status: specification only. Target library: `LinearRegression.Pvalues` 2.3.0 (`net10.0`). Proposed release: **2.4.0** (semver minor). Implementation, README, `docs/MATH.md`, `docs/API-MAP.md`, and `CHANGELOG.md` are out of scope for this note.
 
+See also: [spec-fit-likelihood-followon.md](spec-fit-likelihood-followon.md) (BIC and an offset-profile report).
+
 This note is the library half of a Keto_Cta sweep of `fit=power +ax:ay` (per-axis log offsets, `CurveTransform.SignedLogXY(ax, ay)` / `UnsignedLogXY`) on Ncpv1−Ncpv0 vs Cac1−Cac0 (\(N = 50\)). Grammar and sweep logic stay in Keto_Cta.
 
 Existing 2.3.0 behaviour is defined in `LinearRegression/Regression.cs`, `RegressionPvalue.cs`, `RegressionFitStats.cs`, `CurveFit.cs`, `CurveTransformLogOffset.cs`, and `StackedRegression.cs`. A search of the library and docs finds no log-likelihood, AIC, AICc, or Jacobian term. `RSquared`, `PValue`, `ResidualStandardError`, and `AdjustedRSquared` describe the **linearized** fit.
