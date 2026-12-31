@@ -325,6 +325,8 @@ Non-finite numbers become JSON `null`. Slope tests use the linearized slope.
 | `StackedRegressionResult.ToJson()` / `FromJson(json)` | methods | camelCase, stable property order, `schemaVersion` 1; NaN and ±∞ are written as `null` and read back as NaN |
 
 ## Release notes
+- **Version 2.4.0:  December 30, 2026** (new API, no breaking changes):
+- Original-units Gaussian log-likelihood on `RegressionPvalue`: `LogLikelihood`, `Aic()`, `Aicc()` and `Bic()` (k = 3, plus `extraParameters` for offsets tuned on the same data). σ² = RSS/n. `CurveTransform.DerivY` supplies T′(y). `FitLikelihood.DeltaAic` / `DeltaAicc` / `DeltaBic` compare two fits on the same original sample. `FitLikelihood.ProfileLogOffset` reports ℓ over log offsets and does not install a transform. Stacked fits expose the same scores in memory; stacked JSON is unchanged (`schemaVersion` stays 1).
 - **Version 2.3.0:  December 30, 2026** (new API, no breaking changes):
 - Per-axis log-offset overloads `SignedLogXY(ax, ay)` and `UnsignedLogXY(ax, ay)`. Each axis uses the existing 2.2.0 signed or unsigned map with its own offset. Equal offsets keep the one-argument `Name`; unequal offsets use `signed-log-xy(ax=0.5,ay=10)` / `unsigned-log-xy(ax=0,ay=10)`. Invalid offsets throw `ArgumentOutOfRangeException` naming `ax` or `ay`. `IsCompatibleWith`, `CurveB` and `ToJson` are unchanged.
 - `[Serializable]` removed from `CurveTransform`, `DoubleDouble`, `Regression` and `RegressionPvalue`. That attribute only applied to legacy binary serialization (`BinaryFormatter`, removed in .NET 9). JSON `ToJson`/`FromJson` is unchanged, so this is not a breaking change for net10.0 consumers.

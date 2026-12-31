@@ -5,8 +5,18 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-30
+
+Minor version (semantic versioning): adds new public API (original-units
+`LogLikelihood`, `Aic`/`Aicc`/`Bic`, `CurveTransform.DerivY`, `FitLikelihood`
+comparison and `ProfileLogOffset` helpers) with no breaking changes.
+
 ### Added
 - Original-units Gaussian log-likelihood on `RegressionPvalue`: `LogLikelihood`, `Aic`, `Aicc` and `Bic` (k = 3, plus `extraParameters` for offsets tuned on the same data). σ² = RSS/n. `CurveTransform.DerivY` supplies T′(y); the fit keeps Σ ln|T′(yᵢ)| through `Add` / `Dec` / `Merge` and rebuilds it on JSON reload. `FitLikelihood.DeltaAic` / `DeltaAicc` / `DeltaBic` return NaN when the original samples differ. Stacked fits expose the same scores in memory (not in stacked JSON). `FitLikelihood.ProfileLogOffset` reports ℓ over log offsets and does not install a transform.
+
+### Documentation
+- Specs for original-units fit likelihood comparison (`docs/spec-fit-likelihood-comparison.md`) and the BIC / log-offset profile follow-on (`docs/spec-fit-likelihood-followon.md`).
+- Cloud agent environment (`.cursor/environment.json`) and `AGENTS.md` workflow notes. Repo-only; the NuGet package is unchanged.
 
 ## [2.3.0] - 2026-12-30
 
@@ -398,7 +408,8 @@ Never published to NuGet; these changes first ship in 1.2.0, which follows 1.1.2
 ## [1.0.0] - 2025-06-02
 - First NuGet releases.
 
-[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues/compare/v2.0.0...v2.1.0
