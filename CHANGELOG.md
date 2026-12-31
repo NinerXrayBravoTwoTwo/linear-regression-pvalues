@@ -5,6 +5,9 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Added
+- Original-units Gaussian log-likelihood on `RegressionPvalue`: `LogLikelihood`, `Aic`, `Aicc` and `Bic` (k = 3, plus `extraParameters` for offsets tuned on the same data). σ² = RSS/n. `CurveTransform.DerivY` supplies T′(y); the fit keeps Σ ln|T′(yᵢ)| through `Add` / `Dec` / `Merge` and rebuilds it on JSON reload. `FitLikelihood.DeltaAic` / `DeltaAicc` / `DeltaBic` return NaN when the original samples differ. Stacked fits expose the same scores in memory (not in stacked JSON). `FitLikelihood.ProfileLogOffset` reports ℓ over log offsets and does not install a transform.
+
 ## [2.3.0] - 2026-12-30
 
 Minor version (semantic versioning): adds new public API (per-axis log-offset

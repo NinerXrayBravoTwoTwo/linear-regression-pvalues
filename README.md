@@ -16,6 +16,9 @@ Statistics academic references: [docs/academic-references.md](docs/academic-refe
   (`Dec`) and whole regressions merged without storing the data.
 - **Descriptive statistics** — N, sums, min/max, means, standard deviation and variance (n − 1; population (N) versions available).
 - **Fit** — slope, y-intercept, Pearson correlation, R².
+- **Original-units likelihood** (`LogLikelihood`, `Aic`, `Aicc`, `Bic`) — compare fits with different y transforms
+  on one Gaussian score (σ² = RSS/n, Jacobian of the y map). `FitLikelihood` checks that two fits share the same
+  original points, and can profile ℓ over log offsets without installing a transform.
 - **Inference** (`RegressionPvalue`) — slope p-value and its base-10 logarithm
   (`Log10PValue` stays finite when the p-value underflows; Student t, n − 2 degrees of freedom), confidence
   interval at any level, standard error, intercept inference, a mean-response band around the fitted
@@ -213,6 +216,7 @@ arguments are methods.
 | `Regression(CurveFit)`, `Regression(CurveTransform)`, `Regression(IEnumerable<(double x, double y)>, CurveFit)`, `Regression(IEnumerable<(double x, double y)>, CurveTransform)` | constructors | curve fit on raw points; `Add`/`Dec` then take raw x, y and apply the transform. `CurveFit.Custom` throws `ArgumentOutOfRangeException` (use a `CurveTransform`) |
 | `Curve`, `Transform` | properties | the `CurveFit` (Linear unless chosen) and its `CurveTransform`. With a curve, every other statistic (sums, means, min/max, `Slope`, `YIntercept`, `Correlation`, `RSquared`) describes the **linearized** fit, e.g. on (x, ln y) |
 | `CurveB`, `CurveM` | properties | b and m of the curve in original form: `CurveB` = e^`YIntercept` for Exponential and Power, else `YIntercept`; `CurveM` = `Slope` |
+| `CurveTransform.DerivY` | property | T′(y) in original units, or null when a custom y map was supplied without a derivative. Built-ins and log-offset factories fill it |
 | `CurveTransform.SignedLogX/Y/XY(double a)`, `UnsignedLogX/Y/XY(double a)`, `SignedLogXY(double ax, double ay)`, `UnsignedLogXY(double ax, double ay)` | static methods | named `CurveFit.Custom` log-offset transforms. Signed: `a > 0`, domain every finite value (0 and negatives included). Unsigned: `a ≥ 0`, domain `w ≥ 0`; NaN for `w < 0`, for `w = 0` when `a = 0`, and inverse NaN when `z < ln a`. The two-argument XY overloads take a separate offset on each axis; equal offsets are the same transform as the one-argument factory. `Name` is `signed-log-y(a=0.5)` / `unsigned-log-xy(a=0)`, or `signed-log-xy(ax=0.5,ay=10)` when the XY offsets differ (invariant culture; −0 written as 0). Invalid `a` throws `ArgumentOutOfRangeException` (signed: `a ≤ 0` or non-finite; unsigned: `a < 0` or non-finite); the two-argument overloads name `ax` or `ay`. `CurveB` is `YIntercept` (linearized), not e^`YIntercept`; use `PredictY` / `PredictX` for original units. See [docs/MATH.md](docs/MATH.md#curve-fits-exponential-power-logarithmic) |
 | `PredictY(double x)`, `PredictX(double y)` | methods | prediction in original units (TI's x→y′ and y→x′). NaN when the fit is undefined, the value is outside the transform's domain, a custom transform has no inverse, the slope is 0 (`PredictX`) or the result is not finite. Also work with no curve (plain line) |
 | `ToString()` | method | one-line summary |
@@ -245,6 +249,8 @@ arguments are methods.
 | `ResidualStandardError` | property | residual standard error √(RSS / (n − 2)), df = n − 2 (Excel `STEYX`); NaN when the slope test is undefined (n < 3, NaN/∞ in the data, all x equal); 0 for a perfect fit |
 | `RootMeanSquareError` | property | RMSE √(RSS / n), denominator n, so RMSE = `ResidualStandardError` · √((n − 2) / n); NaN when the line is undefined (n < 2, NaN/∞ in the data, all x equal) |
 | `AdjustedRSquared` | property | adjusted R² for one predictor, 1 − (1 − R²)(n − 1)/(n − 2); NaN in the same cases as `ResidualStandardError`, or when `RSquared` is NaN |
+| `LogLikelihood` | property | original-units Gaussian log-likelihood, σ² = RSS/n, plus Σ ln\|T′(yᵢ)\|. +∞ on a perfect fit with a finite Jacobian; NaN when the line is undefined or DerivY is missing |
+| `Aic(extraParameters = 0)`, `Aicc(...)`, `Bic(...)` | methods | 2k − 2ℓ, AICc, and k ln n − 2ℓ with k = 3 + extraParameters. AICc is NaN when n ≤ k + 1. Negative extraParameters returns NaN |
 | `Residuals()`, `CurveResiduals()` | methods | `IReadOnlyList<ResidualPoint>`, one per stored point in `DataPoints` order: `X`, `Y`, `Fit`, `Residual`, `Standardized` (residual / s), `Studentized` (residual / (s·√(1 − h))), `Leverage` (h) and `CooksDistance`. Matches statsmodels `resid` and `get_influence()`. NaN fields when the fit is undefined (fewer than 3 points, NaN/∞ in the data, all x equal); a perfect fit gives residual 0 with NaN scaled fields. `Residuals()` of a curve fit is in the linearized units; `CurveResiduals()` gives `X`, `Y`, `Fit`, `Residual` in original units, with the other fields from the linearized fit |
 | `MarginOfError(bool useY = false, double confidenceLevel = 0.95)` | method | `(Mean, MarginOfError)` for mean of x or y; NaN when n < 2, any NaN or ±∞ point, or level outside (0, 1) |
 | `FromSums(n, sumX, sumY, sumXX, sumYY, sumXY, curve = Linear, minX, maxX, minY, maxY)`, `FromSums(..., CurveTransform)`, `FromCenteredSums(n, meanX, meanY, sumSquaresX, sumSquaresY, sumProducts, ...)` | static methods | fit from summary statistics, no stored points. Inference uses `n`; RSS is Syy − Cxy²/Sxx. See [Fit from sums](#fit-from-sums) |
@@ -291,6 +297,14 @@ The reconstructed raw sums on a `FromCenteredSums` fit (`Sx2` and the rest) can 
 | `BenjaminiHochberg(IReadOnlyList<double> pValues)` | static method | BH FDR q-values for a whole family in one O(m log m) pass, same order as the input; NaN in → NaN out, excluded from m. Use this for large batches |
 | `Holm(IReadOnlyList<double> pValues)` | static method | Holm FWER-adjusted p-values (not q-values) for a whole family, same order as the input; dominates Bonferroni; valid under arbitrary dependence; NaN in → NaN out, excluded from m |
 | `BenjaminiYekutieli(IReadOnlyList<double> pValues)` | static method | BY FDR q-values (BH with the extra factor c(m) = Σ 1/k) under arbitrary dependence; at m ≈ 300,000, c(m) ≈ 13.2; NaN in → NaN out, excluded from m |
+
+### `FitLikelihood` — original-units ranking
+
+| Member | Kind | Notes |
+|---|---|---|
+| `DeltaAic(a, b, extraParametersA = 0, extraParametersB = 0)`, `DeltaAicc(...)`, `DeltaBic(...)` | static methods | AIC_a − AIC_b (and the AICc / BIC twins). Negative means `a` ranks better. NaN when either score is NaN, `N` differs, `ExcludedPointCount` differs, or both fits store points and the recovered original (x, y) multisets differ. Null arguments throw `ArgumentNullException` |
+| `ProfileLogOffset(points, mode, axis, minOffset, maxOffset, ...)` | static method | report of ℓ over a log-spaced offset grid, with a refined maximizer and a profile interval. Does not install a transform. Invalid range throws; ordinary bad data returns NaN fields |
+| `ProfileLogOffset(levels, ...)` | static method | stacked profile: one shared offset and stacked ℓ |
 
 ### `SlopeComparisons` — linearized slopes, two or more fits
 

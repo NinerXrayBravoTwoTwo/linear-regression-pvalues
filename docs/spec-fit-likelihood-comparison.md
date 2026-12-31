@@ -89,16 +89,19 @@ A scratch check of these derivatives (numeric central difference of the signed a
 ```csharp
 public Func<double, double>? DerivY { get; }
 
+// Existing constructors stay as in 2.3.0. A new overload takes derivY as a required last argument,
+// because an optional Func last argument made `new CurveTransform(null, Math.Log, null, Math.Exp)`
+// ambiguous with the named constructor.
 public CurveTransform(
     Func<double, double>? x, Func<double, double>? y,
-    Func<double, double>? inverseX = null, Func<double, double>? inverseY = null,
-    Func<double, double>? derivY = null);
+    Func<double, double>? inverseX, Func<double, double>? inverseY,
+    Func<double, double>? derivY);
 
 public CurveTransform(
     string? name,
     Func<double, double>? x, Func<double, double>? y,
-    Func<double, double>? inverseX = null, Func<double, double>? inverseY = null,
-    Func<double, double>? derivY = null);
+    Func<double, double>? inverseX, Func<double, double>? inverseY,
+    Func<double, double>? derivY);
 ```
 
 `DerivY` returns \(T'(y)\) in original units, not \(\ln\lvert T'\rvert\). The fit takes the log of the absolute value.
@@ -149,9 +152,8 @@ On `RegressionPvalue` (and therefore `RegressionQValue`):
 | Member | Meaning |
 |---|---|
 | `LogLikelihood` | \(\ell\) in original \(y\) units. NaN when the line is undefined (\(n < 2\), no variation in \(x\), non-finite stored point), RSS is NaN, or the Jacobian sum is NaN. \(+\infty\) on a perfect fit with a finite Jacobian. Never throws. |
-| `Aic` | \(2\cdot 3 - 2\ell\), \(k = 3\). NaN when \(\ell\) is NaN. \(-\infty\) when \(\ell = +\infty\). |
-| `Aicc` | AICc with \(k = 3\). NaN when `Aic` is NaN or \(n \le 4\). |
-| `Aic(int extraParameters)` / `Aicc(int extraParameters)` | same, with \(k = 3 +\) `extraParameters`. Negative `extraParameters` returns NaN. |
+| `Aic(int extraParameters = 0)` | \(2k - 2\ell\), \(k = 3 +\) `extraParameters`. NaN when \(\ell\) is NaN. \(-\infty\) when \(\ell = +\infty\). Negative `extraParameters` returns NaN. C# cannot declare a property `Aic` and a method `Aic(int)` on the same type, so the \(k = 3\) value is `Aic()`. |
+| `Aicc(int extraParameters = 0)` | AICc with the same \(k\). NaN when AIC is NaN or \(n \le k+1\). |
 
 `Regression` keeps the running Jacobian sum so `Add` / `Dec` / `Merge` stay correct. The public `LogLikelihood`, `Aic`, and `Aicc` properties ship on `RegressionPvalue`, next to `RootMeanSquareError` and `AdjustedRSquared`.
 
@@ -319,7 +321,7 @@ Caveats:
 Purely additive.
 
 - Existing transforms, names, `Add` / `Dec` / `Merge`, JSON, and every current statistic stay as in 2.3.0.
-- New public surface: `CurveTransform.DerivY` and the optional `derivY` constructor argument; `LogLikelihood`, `Aic`, `Aicc` (and the `extraParameters` overloads) on `RegressionPvalue`; `FitLikelihood.DeltaAic` / `DeltaAicc`; stacked in-memory likelihood fields if implemented with the rest.
+- New public surface: `CurveTransform.DerivY` and the `derivY` constructor overload; `LogLikelihood`, `Aic()`, `Aicc()` (and the `extraParameters` arguments) on `RegressionPvalue`; `FitLikelihood.DeltaAic` / `DeltaAicc`; stacked in-memory likelihood fields if implemented with the rest.
 - Semver: **2.4.0**.
 
 ## 12. Out of scope

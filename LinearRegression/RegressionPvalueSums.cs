@@ -148,6 +148,7 @@ public partial class RegressionPvalue
     {
         var result = CreateShell(n, transform, minX, maxX, minY, maxY);
         result.LoadRawSums(n, sumX, sumY, sumXX, sumYY, sumXY);
+        result.SetJacobianForSumsOnly();
         result.FinishSumsOnly(minX, maxX, minY, maxY, sumX, sumY, sumXX, sumYY, sumXY);
         return result;
     }
@@ -248,6 +249,7 @@ public partial class RegressionPvalue
     {
         var result = CreateShell(n, transform, minX, maxX, minY, maxY);
         result.LoadCenteredSums(n, meanX, meanY, sumSquaresX, sumSquaresY, sumProducts);
+        result.SetJacobianForSumsOnly();
         result.FinishSumsOnly(minX, maxX, minY, maxY, meanX, meanY, sumSquaresX, sumSquaresY, sumProducts);
         return result;
     }

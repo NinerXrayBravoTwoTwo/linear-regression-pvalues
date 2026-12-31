@@ -127,6 +127,7 @@ public partial class RegressionPvalue
         // so a curve fit is not applied a second time.
         var result = new RegressionPvalue(coordinates);
         result.RestoreTransform(transform);
+        result.RebuildJacobianFromStoredPoints();
         if (model.Ids is not null)
         {
             foreach (var id in model.Ids)

@@ -14,6 +14,7 @@ Source: <https://github.com/NinerXrayBravoTwoTwo/linear-regression-pvalues>
   (`Dec`) and whole regressions merged without storing the data.
 - **Descriptive statistics** — N, sums, min/max, means, standard deviation and variance (n − 1; population (N) versions available).
 - **Fit** — slope, y-intercept, Pearson correlation, R².
+- **Original-units likelihood** (`LogLikelihood`, `Aic`, `Aicc`, `Bic`) — compare fits with different y transforms on one Gaussian score.
 - **Inference** (`RegressionPvalue`) — slope p-value and its base-10 logarithm
   (`Log10PValue` stays finite when the p-value underflows; Student t, n − 2 degrees of freedom), confidence
   interval at any level, standard error, intercept inference, a mean-response band around the fitted

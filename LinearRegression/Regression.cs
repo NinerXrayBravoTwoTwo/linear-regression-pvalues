@@ -66,6 +66,8 @@ public partial class Regression
         MaxY = double.MinValue;
 
         _streamingValid = true;
+        _jacobianSum = 0;
+        _jacobianValid = true;
     }
 
     /// <summary>
@@ -109,27 +111,27 @@ public partial class Regression
     ///     Sum y. Setting it directly (or any other raw sum) switches this instance to the raw-sum formulas,
     ///     because the streaming state can no longer be kept consistent.
     /// </summary>
-    public double Sy { get => _sy; set { _sy = value; _streamingValid = false; } }
+    public double Sy { get => _sy; set { _sy = value; _streamingValid = false; PoisonJacobian(); } }
 
     /// <summary>
     ///     Sum y**2. See <see cref="Sy" /> about setting it.
     /// </summary>
-    public double Sy2 { get => _sy2; set { _sy2 = value; _streamingValid = false; } }
+    public double Sy2 { get => _sy2; set { _sy2 = value; _streamingValid = false; PoisonJacobian(); } }
 
     /// <summary>
     ///     Sum of all X's. See <see cref="Sy" /> about setting it.
     /// </summary>
-    public double Sx { get => _sx; set { _sx = value; _streamingValid = false; } }
+    public double Sx { get => _sx; set { _sx = value; _streamingValid = false; PoisonJacobian(); } }
 
     /// <summary>
     ///     Sum of all X's squared. See <see cref="Sy" /> about setting it.
     /// </summary>
-    public double Sx2 { get => _sx2; set { _sx2 = value; _streamingValid = false; } }
+    public double Sx2 { get => _sx2; set { _sx2 = value; _streamingValid = false; PoisonJacobian(); } }
 
     /// <summary>
     ///     Sum of all (X * Y)'s. See <see cref="Sy" /> about setting it.
     /// </summary>
-    public double Sxy { get => _sxy; set { _sxy = value; _streamingValid = false; } }
+    public double Sxy { get => _sxy; set { _sxy = value; _streamingValid = false; PoisonJacobian(); } }
 
     /// <summary>
     ///     True when the numerically stable streaming (Welford) state is in use. False after a NaN or infinite
@@ -185,6 +187,8 @@ public partial class Regression
         _meanX = o._meanX; _meanY = o._meanY; _m2X = o._m2X; _m2Y = o._m2Y; _cXY = o._cXY;
         _streamingValid = o._streamingValid;
         _transform = o._transform;
+        _jacobianSum = o._jacobianSum;
+        _jacobianValid = o._jacobianValid;
         MinX = o.MinX; MinY = o.MinY; MaxX = o.MaxX; MaxY = o.MaxY;
     }
 
@@ -199,6 +203,8 @@ public partial class Regression
         _kx = other._kx; _ky = other._ky;
         _meanX = other._meanX; _meanY = other._meanY; _m2X = other._m2X; _m2Y = other._m2Y; _cXY = other._cXY;
         _streamingValid = other._streamingValid;
+        _jacobianSum = other._jacobianSum;
+        _jacobianValid = other._jacobianValid;
         MinX = other.MinX; MinY = other.MinY; MaxX = other.MaxX; MaxY = other.MaxY;
     }
 
@@ -218,6 +224,7 @@ public partial class Regression
         _sxy = sumXY;
         _streamingValid = false;
         ResetStreaming();
+        PoisonJacobian();
     }
 
     /// <summary>
@@ -235,6 +242,7 @@ public partial class Regression
             _sx = _sy = _sx2 = _sy2 = _sxy = double.NaN;
             _streamingValid = false;
             ResetStreaming();
+            PoisonJacobian();
             return;
         }
 
@@ -251,6 +259,7 @@ public partial class Regression
         _sx2 = sumSquaresX + _sx * meanX;
         _sy2 = sumSquaresY + _sy * meanY;
         _sxy = sumProducts + _sx * meanY;
+        PoisonJacobian();
     }
 
     private void ResetStreaming()
@@ -338,6 +347,7 @@ public partial class Regression
             _streamingValid = a._streamingValid && b._streamingValid && a.N >= 0 && b.N >= 0,
             _transform = a._transform
         };
+        r.MergeJacobian(a, b);
 
         if (!r._streamingValid) return r;
 
@@ -377,6 +387,7 @@ public partial class Regression
     /// </remarks>
     public virtual void Add(double x, double y)
     {
+        AddJacobian(y);
         if (!_transform.IsIdentity) (x, y) = _transform.Apply(x, y);
 
         _sy += y;
@@ -449,6 +460,7 @@ public partial class Regression
     /// </remarks>
     public virtual void Dec(double x, double y)
     {
+        RemoveJacobian(y);
         if (!_transform.IsIdentity) (x, y) = _transform.Apply(x, y);
 
         _sy -= y;
@@ -457,6 +469,9 @@ public partial class Regression
         _sx -= x;
         _sx2 -= x * x;
         _sxy -= x * y;
+
+        if (N == 0)
+            ResetJacobian();
 
         if (!_streamingValid) return;
 

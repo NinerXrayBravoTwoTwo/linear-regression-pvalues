@@ -161,7 +161,10 @@ public partial class RegressionPvalue
         // matches a fresh one built from the same set.
         if ((!double.IsFinite(stored.x) || !double.IsFinite(stored.y))
             && !IsDataContainsNan && !IsDataContainsInf)
+        {
             CopySumsFrom(new Regression(_dataPoints));
+            RebuildJacobianFromStoredPoints();
+        }
         else
             RefreshMinMaxIfNeeded(stored.x, stored.y);
         InvalidatePValue();
