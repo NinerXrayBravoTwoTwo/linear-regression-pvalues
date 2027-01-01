@@ -22,10 +22,10 @@
 >[Publisher – Wiley](https://www.wiley.com/en-us/shop/general-introductory-statistics/introduction-to-linear-regression-analysis-6th-edition-p-9781119578758)
 
 8. **All of Regression** — Isabella Verdinelli, Larry Wasserman (2026).
-- Note: this paper is where the term "stacked regression" comes from, and it means something different: an ensemble that blends several predictors using nonnegative least-squares weights chosen by cross-validation. That's unrelated to our per-level fits. Consider adding a sentence to the StackedRegression docs that points out the difference.
+- Note: the term "stacked regression" comes from Breiman (1996), item 9. Breiman's stacking is an ensemble that blends several predictors using nonnegative least-squares weights chosen by cross-validation. That differs from this library's per-level StackedRegression. Consider adding a sentence to the StackedRegression docs that points out the difference.
 >[Publisher – Cambridge University Press](https://www.cambridge.org/core/books/all-of-regression/3CF84F65514446FD8311AAF469C814C5)
 
-9. 9. **Breiman, Leo (1996). "Stacked Regressions." Machine Learning 24, 49–64**
+9. **Breiman, Leo (1996). "Stacked Regressions." Machine Learning 24, 49–64**
 >[Publisher – Springer](https://doi.org/10.1007/BF00117832)
 
 10. **Cleveland, William S. (1993). Visualizing Data. Hobart Press. ISBN 0-9634884-0-6**
@@ -34,13 +34,13 @@
 
 11. **Hastie, Trevor & Tibshirani, Robert (1993). "Varying-Coefficient Models." Journal of the Royal Statistical Society, Series B 55(4), 757–796 (including the discussion).**
 - These models let the coefficients vary smoothly with another variable. StackedRegression is the discrete-level version of this idea.
->[Publisher – JSTOR]( https://doi.org/10.1111/j.2517-6161.1993.tb01939.x)
+>[Publisher – Oxford University Press](https://doi.org/10.1111/j.2517-6161.1993.tb01939.x)
 
-12.**John, J. A. & Draper, N. R. (1980). "An Alternative Family of Transformations." Journal of the Royal Statistical Society, Series C (Applied Statistics) 29(2), 190–197**
+12. **John, J. A. & Draper, N. R. (1980). "An Alternative Family of Transformations." Journal of the Royal Statistical Society, Series C (Applied Statistics) 29(2), 190–197**
 - The modulus family with λ = 0 is the log-modulus transform, sign(y)·ln(|y| + 1). Our SignedLog*(a) is the log-modulus applied to w/a: sign(w)·ln(1 + |w|/a), so a = 1 gives exactly John & Draper.
 - The usual alternative is the inverse hyperbolic sine, asinh(w/a), which behaves like w/a near 0 and like sign(w)·ln(2|w|/a) for large |w|. It's worth one sentence in docs/MATH.md on why we chose log-modulus: it has an exact, simple inverse and its offset is easy to read.
 - Add a "Prior work" note to the MATH.md log-offset subsection citing this.
->[Publisher – JSTOR](ttps://doi.org/10.2307/2986305)
+>[Publisher – JSTOR](https://doi.org/10.2307/2986305)
 
 13. **Applied Linear Regression Models, 4th Edition** — Kutner, M. H., Nachtsheim, C. J., Neter, J. (2004). McGraw-Hill/Irwin, New York. ISBN 0-07-301344-7 (the printing used). LC CIP ISBN 0-07-238691-6. LC call number QA278.2.N46 2004. Copyright 2004; earlier editions 1996, 1989 and 1983, entered under John Neter.
 - §6.9 (p. 236) is the two-predictor Dwaine Studios example (matrix fit and a 3-D fitted plane). Matrix least squares is §5.10 (p. 198); the multiple-regression form is also in §6.3. §10.1 (p. 384) covers added-variable plots. Item 1 is the companion volume *Applied Linear Statistical Models*. See [note-added-variable-plots.md](note-added-variable-plots.md).
