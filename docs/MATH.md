@@ -3,6 +3,8 @@
 The formulas behind `Regression` and `RegressionPvalue`: ordinary least squares on one predictor, $y = a + b\,x$.
 They match Excel `LINEST(y, x, TRUE, TRUE)`, R `lm`, statsmodels `OLS` and SciPy `linregress`.
 
+A two-predictor partial slope from three bivariate fits, and the added-variable plot: [docs/note-added-variable-plots.md](note-added-variable-plots.md).
+
 ## Sums and means
 
 For $n$ points $(x_i, y_i)$:

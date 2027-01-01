@@ -41,3 +41,15 @@
 - The usual alternative is the inverse hyperbolic sine, asinh(w/a), which behaves like w/a near 0 and like sign(w)·ln(2|w|/a) for large |w|. It's worth one sentence in docs/MATH.md on why we chose log-modulus: it has an exact, simple inverse and its offset is easy to read.
 - Add a "Prior work" note to the MATH.md log-offset subsection citing this.
 >[Publisher – JSTOR](ttps://doi.org/10.2307/2986305)
+
+13. **Applied Linear Regression Models, 4th Edition** — Michael H. Kutner, Christopher J. Nachtsheim, John Neter. McGraw-Hill/Irwin, 2004. ISBN 978-0-07-238691-2.
+- §6.9 is the two-predictor Dwaine Studios example (matrix fit and a 3-D fitted plane). §10.1 covers added-variable plots. Item 1 is the companion volume *Applied Linear Statistical Models*. Page numbers for the owner's copy are left as placeholders in [note-added-variable-plots.md](note-added-variable-plots.md).
+>[Library of Congress Catalog](https://lccn.loc.gov/2003044224)
+
+14. **Frisch, Ragnar & Waugh, Frederick V. (1933). "Partial Time Regressions as Compared with Individual Trends." Econometrica 1(4), 387–401.**
+- Residualizing each series on a linear trend, then regressing the residuals, gives the same slope as including the trend in the multiple regression.
+>[Publisher – JSTOR](https://doi.org/10.2307/1907330)
+
+15. **Lovell, Michael C. (1963). "Seasonal Adjustment of Economic Time Series and Multiple Regression Analysis." Journal of the American Statistical Association 58(304), 993–1010.**
+- Extends the Frisch–Waugh result from a time trend to a general set of extra regressors (Frisch–Waugh–Lovell).
+>[Publisher – Taylor & Francis](https://doi.org/10.1080/01621459.1963.10480682)
