@@ -1,12 +1,14 @@
 # Note: added-variable plots and a two-predictor slope
 
-This library fits one predictor. A two-predictor slope can still be recovered from three bivariate fits. The construction is the added-variable plot (also called a partial regression plot). Page numbers below are placeholders (`p. ___`) for the owner's copy of Kutner, Nachtsheim and Neter, *Applied Linear Regression Models*, 4th edition. Section numbers were checked against that edition's contents.
+This library fits one predictor. A two-predictor slope can still be recovered from three bivariate fits. The construction is the added-variable plot (also called a partial regression plot). Page numbers below are from the owner's copy of Kutner, Nachtsheim and Neter, *Applied Linear Regression Models*, 4th edition.
 
 The library stays bivariate. Drawing belongs to a consumer such as Keto_Cta.
 
 ## 1. Kutner's two-predictor example
 
-Kutner, Nachtsheim and Neter, *Applied Linear Regression Models*, 4th ed. (McGraw-Hill/Irwin, 2004), §6.9, "An Example—Multiple Regression with Two Predictor Variables" (starts at `p. ___`). The example is Dwaine Studios: sales \(Y\) in 21 cities, predicted from target population \(X_1\) (persons aged 16 or younger) and per-capita disposable income \(X_2\). The data table is Figure 6.5b (`p. ___`).
+Kutner, M. H., Nachtsheim, C. J., Neter, J. (2004). *Applied Linear Regression Models*, 4th ed., McGraw-Hill/Irwin, New York. ISBN 0-07-301344-7 (the printing used). The LC CIP ISBN is 0-07-238691-6. Copyright 2004; earlier editions 1996, 1989 and 1983, entered under John Neter. LC call number QA278.2.N46 2004.
+
+§6.9, "An Example—Multiple Regression with Two Predictor Variables" (Part Two, Multiple Linear Regression), p. 236. The example is Dwaine Studios: sales \(Y\) in 21 cities, predicted from target population \(X_1\) (persons aged 16 or younger) and per-capita disposable income \(X_2\). The data table is Figure 6.5b (§6.9).
 
 The first-order model is
 
@@ -14,7 +16,7 @@ $$
 Y_i = \beta_0 + \beta_1 X_{i1} + \beta_2 X_{i2} + \varepsilon_i.
 $$
 
-The matrix form of least squares is in §6.2–6.3 (`p. ___`):
+The matrix form of least squares is in Chapter 5, "Matrix Approach to Simple Linear Regression Analysis", §5.10, "Least Squares Estimation of Regression Parameters", p. 198. The same estimator for the multiple-regression model is in §6.3:
 
 $$
 \mathbf{b} = (X'X)^{-1} X'Y.
@@ -22,7 +24,7 @@ $$
 
 §6.9 reports the fitted plane \(\hat Y = -68.857 + 1.455 X_1 + 9.366 X_2\) and a three-dimensional plot of that plane with the responses superimposed (Figure 6.7). \(b_1\) is the change in mean sales when \(X_1\) rises by one unit and \(X_2\) is held fixed; \(b_2\) holds \(X_1\) fixed.
 
-Added-variable plots are in Chapter 10, §10.1, "Model Adequacy for a Predictor Variable—Added-Variable Plots" (`p. ___`). The same authors also treat the construction in the larger companion volume *Applied Linear Statistical Models*; that is a different book (already listed in [academic-references.md](academic-references.md)).
+Added-variable plots are in Chapter 10, §10.1, "Model Adequacy for a Predictor Variable—Added-Variable Plots", p. 384. The same authors also treat the construction in the larger companion volume *Applied Linear Statistical Models*; that is a different book (already listed in [academic-references.md](academic-references.md)).
 
 ## 2. Marginal slopes and partial slopes
 

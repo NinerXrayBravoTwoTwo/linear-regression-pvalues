@@ -42,8 +42,8 @@
 - Add a "Prior work" note to the MATH.md log-offset subsection citing this.
 >[Publisher – JSTOR](ttps://doi.org/10.2307/2986305)
 
-13. **Applied Linear Regression Models, 4th Edition** — Michael H. Kutner, Christopher J. Nachtsheim, John Neter. McGraw-Hill/Irwin, 2004. ISBN 978-0-07-238691-2.
-- §6.9 is the two-predictor Dwaine Studios example (matrix fit and a 3-D fitted plane). §10.1 covers added-variable plots. Item 1 is the companion volume *Applied Linear Statistical Models*. Page numbers for the owner's copy are left as placeholders in [note-added-variable-plots.md](note-added-variable-plots.md).
+13. **Applied Linear Regression Models, 4th Edition** — Kutner, M. H., Nachtsheim, C. J., Neter, J. (2004). McGraw-Hill/Irwin, New York. ISBN 0-07-301344-7 (the printing used). LC CIP ISBN 0-07-238691-6. LC call number QA278.2.N46 2004. Copyright 2004; earlier editions 1996, 1989 and 1983, entered under John Neter.
+- §6.9 (p. 236) is the two-predictor Dwaine Studios example (matrix fit and a 3-D fitted plane). Matrix least squares is §5.10 (p. 198); the multiple-regression form is also in §6.3. §10.1 (p. 384) covers added-variable plots. Item 1 is the companion volume *Applied Linear Statistical Models*. See [note-added-variable-plots.md](note-added-variable-plots.md).
 >[Library of Congress Catalog](https://lccn.loc.gov/2003044224)
 
 14. **Frisch, Ragnar & Waugh, Frederick V. (1933). "Partial Time Regressions as Compared with Individual Trends." Econometrica 1(4), 387–401.**
