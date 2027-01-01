@@ -53,3 +53,23 @@
 15. **Lovell, Michael C. (1963). "Seasonal Adjustment of Economic Time Series and Multiple Regression Analysis." Journal of the American Statistical Association 58(304), 993–1010.**
 - Extends the Frisch–Waugh result from a time trend to a general set of extra regressors (Frisch–Waugh–Lovell).
 >[Publisher – Taylor & Francis](https://doi.org/10.1080/01621459.1963.10480682)
+
+16. **Soto-Mota, Adrian; Boëthius, Sebastian; Deloudi, Sofia; Fante, Cristina; Spritzler, Franziska; Greenow, Dorian (2026). "Morning trough, evening peak: 11.8 million measurements reveal a circadian rhythm of blood β-hydroxybutyrate and its inverse coupling with glucose." Nutrition & Metabolism.**
+- Verified on doi.org and Crossref (published online 12 November 2026). The abstract reports single-component cosinor analysis and linear mixed-effects models with random intercepts for user: BHB amplitude 0.085 mmol/L, acrophase 19:15. Mixed effects are out of scope for this library; see [design-multiple-regression-cosinor.md](design-multiple-regression-cosinor.md).
+>[Publisher – Springer Nature](https://doi.org/10.1186/s12986-026-01245-7)
+
+17. **Cornelissen, Germaine (2014). "Cosinor-based rhythmometry." Theoretical Biology and Medical Modelling 11, 16.**
+- Single cosinor as OLS on cosine and sine, Halberg acrophase \(\phi = \arctan(-\gamma/\beta)\) with a quadrant correction, the joint amplitude–acrophase ellipse, the zero-amplitude test, and the population-mean cosinor. Verified on doi.org and Crossref.
+>[Publisher – Springer Nature](https://doi.org/10.1186/1742-4682-11-16)
+
+18. **Nelson, W.; Tong, Y. L.; Lee, J. K.; Halberg, F. (1979). "Methods for cosinor-rhythmometry." Chronobiologia 6(4), 305–323.**
+- Classical single-cosinor estimation and rhythm detection. PubMed PMID 548245. Crossref has no DOI for this article; none is listed here.
+>[PubMed](https://pubmed.ncbi.nlm.nih.gov/548245)
+
+19. **Bingham, C.; Arbogast, B.; Cornelissen Guillaume, G.; Lee, J. K.; Halberg, F. (1982). "Inferential statistical methods for estimating and comparing cosinor parameters." Chronobiologia 9(4), 397–439.**
+- Joint confidence region for amplitude and acrophase, conservative limits from the error ellipse, and tests comparing mesor, amplitude and acrophase. PubMed PMID 7168995. Crossref has no DOI for this article; none is listed here.
+>[PubMed](https://pubmed.ncbi.nlm.nih.gov/7168995)
+
+20. **Chan, Tony F.; Golub, Gene H.; LeVeque, Randall J. (1979). "Updating Formulae and a Pairwise Algorithm for Computing Sample Variances." Stanford University Technical Report STAN-CS-79-773.**
+- Pairwise combine of centred sums of squares. `Regression.Merge` already uses this update; the multiple-regression design uses the multivariate form.
+>[Stanford – technical report](https://i.stanford.edu/TR/CS-TR-79-773.html)
