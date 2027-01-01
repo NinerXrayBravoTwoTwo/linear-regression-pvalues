@@ -16,7 +16,7 @@ $$
 Y_i = \beta_0 + \beta_1 X_{i1} + \beta_2 X_{i2} + \varepsilon_i.
 $$
 
-The matrix form of least squares is in Chapter 5, "Matrix Approach to Simple Linear Regression Analysis", §5.10, "Least Squares Estimation of Regression Parameters", p. 198. The same estimator for the multiple-regression model is in §6.3:
+The matrix form of least squares is in Chapter 5, "Matrix Approach to Simple Linear Regression Analysis", §5.10, "Least Squares Estimation of Regression Parameters", p. 198. Finding the inverse is on p. 190; the worked example that inverts \(X'X\) is on p. 191. For simple regression, \(X'X = \begin{bmatrix} n & \sum x \\ \sum x & \sum x^2 \end{bmatrix}\) and \(X'Y = \begin{bmatrix} \sum y \\ \sum xy \end{bmatrix}\), the running sums this library keeps (`N`, `Sx`, `Sx2`, `Sy`, `Sxy`). The same estimator for the multiple-regression model is in §6.3:
 
 $$
 \mathbf{b} = (X'X)^{-1} X'Y.
