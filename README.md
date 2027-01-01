@@ -367,6 +367,7 @@ Some names are traditional rather than modern (for example `Sx2` for Σx²). Old
 | `LinearRegression/` | the library (NuGet package `LinearRegression.Pvalues`) and its package README |
 | `StatTest/` | xUnit tests |
 | `docs/MATH.md` | formulas and a worked example |
+| `docs/note-added-variable-plots.md` | added-variable plots and a two-predictor slope from bivariate fits |
 | `docs/API-MAP.md` | short map of the public entry points and when to use each |
 | `docs/stacked-regression-contract.md` | stacked-regression JSON contract |
 | `docs/SCAFFOLDING.md` | closed historical record of the 2026-11-21 cleanup |

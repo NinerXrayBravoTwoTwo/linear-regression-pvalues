@@ -5,6 +5,9 @@ The NuGet package carries the same notes in its README. The git history has note
 
 ## [Unreleased]
 
+### Documentation
+- Note on added-variable plots, marginal versus partial slopes, and composing a two-predictor fit from three bivariate regressions (`docs/note-added-variable-plots.md`).
+
 ## [2.4.1] - 2026-12-30
 
 Patch version (semantic versioning): bug fixes only, no public API changes.
