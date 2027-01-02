@@ -19,6 +19,14 @@ A cosinor with known period is ordinary least squares on two constructed predict
 
 `MultipleRegression` can serve as a neural network's linear output layer or as a linear baseline for comparison, but training hidden layers is iterative and nonlinear and is not a sums-and-merge computation (cf. Kutner et al. 2004, Ch. 13, "Neural Network as Generalization of Linear Regression", p. 541); the library stays pure math, and no neural-network code is proposed.
 
+**Decided 2027-01-01.** Public acrophase is the Halberg acrophase \(\phi = \mathop{\mathrm{atan2}}(-b_2, b_1)\), reported as `Acrophase`, with the peak clock time reported beside it. Halberg acrophase, peak clock time (§5.1).
+
+**Decided 2027-01-01.** Caller-built columns only. No dummy-variable generation helper, no interaction-term generation helper, and no automatic categorical-variable expansion. `MultipleRegression` accepts caller-supplied design columns (§8).
+
+**Decided 2027-01-01.** Population-mean cosinor is deferred to a caller-side note. The library has no averaging helper. `Merge` remains a pooled fixed-effects fit, not a population-mean or mixed model (§6).
+
+**Decided 2027-01-01.** The package description keeps "bivariate" and adds multiple regression as a second type. Do not want to abandon my roots just yet. Intended wording, not applied in this commit: keep the current csproj `<Description>` opening "Bivariate (x, y) linear regression for .NET" and the README opening "a small, dependency-light C# library for bivariate (x, y) linear regression", and add that the package also provides multiple regression as a second type. The csproj and README stay unchanged here.
+
 Why this is the smallest thing that serves both requests:
 
 - Cosinor-only would leave Keto_Cta composing dummy columns by hand or leaving the library. The added-variable note already shows that a two-predictor slope can be recovered from three bivariate fits, with a degrees-of-freedom correction. That construction does not give the intercept SE of the plane, the overall \(F\), AICc with the extra slope counted, or a clean path to three or more predictors, a dummy, and a product column.
@@ -201,22 +209,22 @@ A = \sqrt{b_1^2 + b_2^2}.
 
 Two phase conventions are in use.
 
-**Halberg / Cornelissen** (recommended as the reported acrophase):
+**Halberg / Cornelissen** (the reported acrophase):
 
 \[
 y(t) = M + A\cos(2\pi t/\tau + \phi),\qquad
 b_1 = A\cos\phi,\qquad
 b_2 = -A\sin\phi,\qquad
-\phi = \mathrm{atan2}(-b_2,\, b_1).
+\phi = \mathop{\mathrm{atan2}}(-b_2,\, b_1).
 \]
 
 Cornelissen, "Cosinor-based rhythmometry," *Theoretical Biology and Medical Modelling* 11, 16 (2014), https://doi.org/10.1186/1742-4682-11-16, writes \(\beta = A\cos\phi\), \(\gamma = -A\sin\phi\), and \(\phi = \arctan(-\gamma/\beta)\) with a quadrant correction. The peak is at \(t = -\phi\,\tau/(2\pi)\) modulo \(\tau\). Chronobiology often reports \(\phi\) in negative degrees, with \(360^\circ\) equal to one period.
 
-**Plus-sine phase** (the request's \(\mathrm{atan2}(b_2, b_1)\)):
+**Plus-sine phase** (the request's \(\mathop{\mathrm{atan2}}(b_2, b_1)\)):
 
 \[
 y(t) = M + A\cos(2\pi t/\tau - \varphi),\qquad
-\varphi = \mathrm{atan2}(b_2,\, b_1).
+\varphi = \mathop{\mathrm{atan2}}(b_2,\, b_1).
 \]
 
 The peak is at \(t = \varphi\,\tau/(2\pi)\) modulo \(\tau\).
@@ -230,7 +238,7 @@ Conversion:
 
 Both name the same peak. On the worked series, \(\phi = 1.19398579638\) rad and \(\varphi = -1.19398579638\) rad, and both give peak clock time \(19.4393\) h.
 
-**Recommendation.** Report the Halberg acrophase \(\phi = \mathrm{atan2}(-b_2, b_1)\), and also report the peak clock time in hours, which does not depend on the convention. Justify: the MetabolicGames use case sits in that literature; Soto-Mota et al. report acrophase as a clock time of the peak (19:15); Cornelissen 2014 is the methods paper that request named. Document \(\varphi = \mathrm{atan2}(b_2, b_1)\) as the polar angle of \((b_1, b_2)\) so a caller matching the request's formula can convert in one line. Do not use plain `atan(b_2/b_1)`: the R `cosinor` package does, and the wrong quadrant is a known defect that `cosinor2::correct.acrophase` repairs with the Bingham sign table.
+**Decided 2027-01-01.** Report the Halberg acrophase \(\phi = \mathop{\mathrm{atan2}}(-b_2, b_1)\) as `Acrophase`, and report the peak clock time in hours beside it. Halberg acrophase, peak clock time. The peak clock time does not depend on the phase convention. The MetabolicGames use case sits in that literature; Soto-Mota et al. report acrophase as a clock time of the peak (19:15); Cornelissen 2014 is the methods paper that request named. Document \(\varphi = \mathop{\mathrm{atan2}}(b_2, b_1)\) as the polar angle of \((b_1, b_2)\) so a caller matching the request's formula can convert in one line. Do not use plain `atan(b_2/b_1)`: the R `cosinor` package does, and the wrong quadrant is a known defect that `cosinor2::correct.acrophase` repairs with the Bingham sign table.
 
 `Math.Atan2` is the quadrant-safe form of that table.
 
@@ -247,7 +255,7 @@ Let \(\Sigma\) be the \(2\times 2\) covariance of \((b_1, b_2)\).
 \mathrm{SE}(A) = \sqrt{\nabla A\,'\,\Sigma\,\nabla A}.
 \]
 
-For \(\phi = \mathrm{atan2}(-b_2, b_1)\),
+For \(\phi = \mathop{\mathrm{atan2}}(-b_2, b_1)\),
 
 \[
 \frac{\partial\phi}{\partial b_1} = \frac{b_2}{A^2},\qquad
@@ -292,7 +300,11 @@ Zero-amplitude test, \(H_0: b_1 = b_2 = 0\): the overall \(F\) of the two-predic
 
 That pooled fit is appropriate when the scientific question is one curve for the combined sample, for example repeated days of one participant, or a laboratory series that is one process. It is not a mixed model, and it is not a population-mean rhythm. Participants with more samples dominate it. Between-participant differences in mesor inflate RSS and can hide or invent a rhythm.
 
-Per-participant fits are separate `Cosinor` objects. A population summary is a later or caller-side step: average the per-participant \((M, b_1, b_2)\), then convert the average coefficients to amplitude and acrophase, with uncertainty from the scatter of those participant-level estimates. That is the population-mean cosinor of Cornelissen 2014 (at least three participants as a sample from the population). The library does not need that type in the first release. Merging the raw series is the wrong default for a multi-participant study.
+Per-participant fits are separate `Cosinor` objects. Merging the raw series is the wrong default for a multi-participant study.
+
+**Decided 2027-01-01.** Population-mean cosinor is deferred to a caller-side note. The library has no averaging helper.
+
+**Caller-side note.** Individual cosinor fits estimate each subject's MESOR, amplitude and acrophase. Population-mean cosinor estimates population-level rhythm parameters. Averaging individual acrophases directly is generally inappropriate because phase is circular. Averaging amplitudes and phases separately does not necessarily produce the population rhythm. The standard population-mean cosinor (Nelson, Tong, Lee and Halberg, "Methods for cosinor-rhythmometry," *Chronobiologia* 6(4), 305–323, 1979) averages the per-subject linear coefficients (MESOR, \(b_1\), \(b_2\)) and derives population amplitude and acrophase from those means, with confidence regions from the between-subject covariance of \((b_1, b_2)\). Cornelissen 2014 describes the same procedure for at least three participants as a sample from the population. `Merge` remains a pooled fixed-effects fit of the combined rows, not a population-mean or mixed model.
 
 ## 7. JSON
 
@@ -310,13 +322,13 @@ Existing `RegressionPvalue` JSON stays `schemaVersion` 1 and is untouched.
 
 **Added-variable composition.** The three-bivariate construction in `docs/note-added-variable-plots.md` remains valid. After `MultipleRegression` exists, the two-predictor coefficients from that construction must match the plane, and the residual-on-residual SE times \(\sqrt{(n-2)/(n-3)}\) must match the plane SE. The composition stays documented as a bivariate identity; it is no longer the only way to get the partial slope.
 
-**Keto_Cta columns.** The library fits numeric columns. It does not parse formulas and does not invent a factor type in the first release.
+**Keto_Cta columns.** **Decided 2027-01-01.** Caller-built columns only. The library fits numeric columns. It does not parse formulas, generate dummy variables, generate interaction terms, or expand categorical variables. `MultipleRegression` accepts caller-supplied design columns.
 
 - Baseline-adjusted change: caller passes three predictors \(y_0\), \(x_1\), \(x_0\) and response \(y_1\).
 - Two sets, slope difference: caller builds `Set` as 0/1 and `xSet` as \(x \times \mathrm{Set}\), then fits predictors `(x, Set, xSet)`. Coefficient of `x` is the reference-set slope; coefficient of `xSet` is the slope difference; its \(t\) test is the usual interaction test.
 - Several predictors: caller passes the numeric columns.
 
-No dummy helper is required for the first release. A later helper that expands a two-level set into `(Set, xSet)` would be convenience only.
+No dummy-variable helper and no interaction-term helper.
 
 **Interaction versus `StackedRegression`.** Fit set A and set B as two bivariate lines, and fit the full interaction model on the stacked rows. The interaction coefficients reproduce the two intercepts and two slopes: reference intercept and slope, plus the two differences. RSS of the interaction model equals the sum of the two separate RSS values, and residual df is \(n-4\), the same total as the two bivariate df values \(n_A-2\) and \(n_B-2\). The variance is pooled: \(s^2 = (\mathrm{RSS}_A + \mathrm{RSS}_B)/(n-4)\). Separate `RegressionPvalue` fits, and each `StackedRegression` level, use that level's own \(s^2\). So the coefficients agree and the standard errors do not, unless the two residual variances happen to match. `StackedRegression` also draws each level on a shared grid and compares adjacent slopes with pairwise pooling. The interaction model answers a different question: one pooled-variance test of equal slopes, with a single residual df. Both stay. Neither replaces the other.
 
@@ -519,13 +531,13 @@ A first release can ship `MultipleRegression` with stored rows (inference needs 
 ## 11. Open questions for Jill
 
 1. **Decided 2027-01-01.** Accept `MultipleRegression` with \(k\) predictors fixed at construction, and `Cosinor` as a thin layer on it, not a cosinor-only class. Multiple regressions will come up in other problems and studies with different predictors; neural networks are one complex application.
-2. Report Halberg \(\phi = \mathrm{atan2}(-b_2, b_1)\) as `Acrophase`, with peak clock time beside it?
+2. **Decided 2027-01-01.** Report the Halberg acrophase \(\phi = \mathop{\mathrm{atan2}}(-b_2, b_1)\) as `Acrophase`, with the peak clock time reported beside it. Halberg acrophase, peak clock time.
 3. **Decided 2027-01-01.** Hours only. `Cosinor` takes plain `double` time in hours within \([0, \tau)\) plus the period \(\tau\). No `DateTime`, `DateTimeOffset`, time-zone, DST, location or clock logic in the library. The client supplies solar-hour times (§5.4).
 4. Point-storing type only, or also a sums-only `FromSums` in the first release?
 5. Residuals, leverage and Cook's distance in the first multiple-regression release, or coefficients and tests first?
-6. Any dummy/interaction helper, or caller-built columns only?
-7. Population-mean cosinor as a later caller-side note, or a small averaging helper?
-8. Keep the library described as bivariate in the package text, with multiple regression as an additional type?
+6. **Decided 2027-01-01.** Caller-built columns only. No dummy-variable generation helper, no interaction-term generation helper, and no automatic categorical-variable expansion. `MultipleRegression` accepts caller-supplied design columns.
+7. **Decided 2027-01-01.** Population-mean cosinor is deferred to a caller-side note. No averaging helper in the library. Individual fits estimate each subject's MESOR, amplitude and acrophase; population-mean cosinor estimates population-level rhythm parameters by averaging the per-subject linear coefficients and deriving amplitude and acrophase from those means (§6).
+8. **Decided 2027-01-01.** Keep "bivariate" in the package description and add multiple regression as a second type. Do not want to abandon my roots just yet. Intended wording is noted in §1; the csproj and README are unchanged in this commit.
 
 ## References
 
