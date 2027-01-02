@@ -278,12 +278,9 @@ Zero-amplitude test, \(H_0: b_1 = b_2 = 0\): the overall \(F\) of the two-predic
 
 \(\tau\) is a fixed parameter, default 24, in the same units as \(t\). The library does not search for a period.
 
-Time input:
+**Decided 2027-01-01.** `Cosinor` takes plain `double` time \(t\) in hours within \([0, \tau)\) plus the period \(\tau\). The library has no `DateTime`, `DateTimeOffset`, time-zone, DST, location or clock logic.
 
-- hours as `double`, already on a clock or elapsed scale the caller chose;
-- `DateTime` converted to clock hours in a caller-supplied `TimeZoneInfo`. Clock hours are hour + minute/60 + second/3600 in that zone, in \([0, 24)\).
-
-DST caveat: a spring-forward day has 23 clock hours and a repeated hour does not occur; a fall-back day has 25 clock hours and one clock hour occurs twice. Clock-hour cosinor treats those stamps as clock time, which is what a civil-time rhythm means, and it does not measure elapsed hours. A series that should follow elapsed time across a DST jump needs the caller to pass elapsed hours. The library should not guess the zone.
+**Client responsibilities.** The client (for example MetabolicGames) owns time. It keeps timestamps as .NET `DateTimeOffset`, which preserves the UTC offset that exports such as Keto-Mojo carry (`DateTime` can silently drop that offset). Before calling the library, the client converts each reading, with the location where it was taken, to local solar time: solar hour = UTC hour + longitude/15 (east positive) + equation of time (about \(\pm 16\) min). Mean solar time omits the equation of time. Circadian rhythm entrains to the solar day, so the phase is solar rather than sidereal: a sidereal day is about 23 h 56 m 4 s, so a sidereal phase drifts about 4 min/day against the body clock.
 
 `Cosinor.Add` stores \(t\) and \(y\), converts \(t\) to the two columns, and adds that row to the underlying `MultipleRegression`.
 
@@ -301,7 +298,7 @@ New types get their own `schemaVersion` 1, camelCase, NaN as `null`. Sums are no
 
 `MultipleRegression` writes `schemaVersion`, `predictorCount`, `rows` (each row: `x` array of length \(k\), and `y`), and optional `ids`. A sums-only instance writes empty `rows` and does not round-trip, the same rule as `RegressionPvalue.FromSums`.
 
-`Cosinor` writes `schemaVersion`, `period`, optional `timeZoneId`, and `points` of `(t, y)` or `(time, y)`. It does not need to store the cosine and sine columns: reload rebuilds them from \(t\) and \(\tau\). A cosinor therefore stores points. A sums-only cosinor would have to store the constructed columns or the raw Gram matrix; that is a later `FromSums` on the underlying multiple regression, not a second JSON shape.
+`Cosinor` writes `schemaVersion`, `period`, and `points` of `(t, y)`, with \(t\) the hour value the client supplied. It does not need to store the cosine and sine columns: reload rebuilds them from \(t\) and \(\tau\). A cosinor therefore stores points. A sums-only cosinor would have to store the constructed columns or the raw Gram matrix; that is a later `FromSums` on the underlying multiple regression, not a second JSON shape. Time stamps, offsets, zones and locations stay with the client and are not part of that document.
 
 Existing `RegressionPvalue` JSON stays `schemaVersion` 1 and is untouched.
 
@@ -489,11 +486,9 @@ public static class NestedModels
 public sealed class Cosinor
 {
     public Cosinor(double period = 24.0);
-    public Cosinor(double period, TimeZoneInfo timeZone);
 
     public double Period { get; }
     public void Add(double hours, double y);
-    public void Add(DateTime time, double y);
     public void Dec(double hours, double y);
     public Cosinor Merge(Cosinor other);
 
@@ -515,7 +510,7 @@ public sealed class Cosinor
 }
 ```
 
-`Merge` of two `Cosinor` instances requires the same period. Time zone is metadata for `DateTime` input; merge does not convert zones.
+`Merge` of two `Cosinor` instances requires the same period. Hours are the values the client supplied; merge does not convert time.
 
 A first release can ship `MultipleRegression` with stored rows (inference needs RSS from the moments, and JSON needs the rows) and treat a sums-only constructor as the `FromSums` path. Cosinor stores `(t, y)`.
 
@@ -523,7 +518,7 @@ A first release can ship `MultipleRegression` with stored rows (inference needs 
 
 1. Accept `MultipleRegression` plus a thin `Cosinor`, or still prefer cosinor-only despite the Keto_Cta cases?
 2. Report Halberg \(\phi = \mathrm{atan2}(-b_2, b_1)\) as `Acrophase`, with peak clock time beside it?
-3. Should `DateTime` input ship in the first cosinor release, or hours only, with zone conversion left to the caller?
+3. **Decided 2027-01-01.** Hours only. `Cosinor` takes plain `double` time in hours within \([0, \tau)\) plus the period \(\tau\). No `DateTime`, `DateTimeOffset`, time-zone, DST, location or clock logic in the library. The client supplies solar-hour times (§5.4).
 4. Point-storing type only, or also a sums-only `FromSums` in the first release?
 5. Residuals, leverage and Cook's distance in the first multiple-regression release, or coefficients and tests first?
 6. Any dummy/interaction helper, or caller-built columns only?
