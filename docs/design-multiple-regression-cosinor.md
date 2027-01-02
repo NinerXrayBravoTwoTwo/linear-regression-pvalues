@@ -15,7 +15,9 @@ Citations below were checked on 2027-01-01 against doi.org, Crossref, PubMed, an
 
 A cosinor with known period is ordinary least squares on two constructed predictors. Multiple regression with \(k\) predictors is the same estimator with a wider design. Both fit a library whose public identity is bivariate, provided they are new types. `Regression`, `RegressionPvalue`, and `StackedRegression` stay as they are.
 
-**Recommendation.** Add `MultipleRegression` with \(k\) fixed at construction, and a thin `Cosinor` that builds \(\cos(2\pi t/\tau)\) and \(\sin(2\pi t/\tau)\) and calls that engine. Do not add a cosinor-only type that cannot serve Keto_Cta, and do not grow `Regression` into a matrix fit.
+**Decided 2027-01-01.** Add `MultipleRegression` with \(k\) predictors fixed at construction, and `Cosinor` as a thin layer that builds \(\cos(2\pi t/\tau)\) and \(\sin(2\pi t/\tau)\) and calls that engine, not a cosinor-only class. Multiple regressions will come up in other problems and studies with different predictors; neural networks are one complex application. Do not grow `Regression` into a matrix fit.
+
+`MultipleRegression` can serve as a neural network's linear output layer or as a linear baseline for comparison, but training hidden layers is iterative and nonlinear and is not a sums-and-merge computation (cf. Kutner et al. 2004, Ch. 13, "Neural Network as Generalization of Linear Regression", p. 541); the library stays pure math, and no neural-network code is proposed.
 
 Why this is the smallest thing that serves both requests:
 
@@ -516,7 +518,7 @@ A first release can ship `MultipleRegression` with stored rows (inference needs 
 
 ## 11. Open questions for Jill
 
-1. Accept `MultipleRegression` plus a thin `Cosinor`, or still prefer cosinor-only despite the Keto_Cta cases?
+1. **Decided 2027-01-01.** Accept `MultipleRegression` with \(k\) predictors fixed at construction, and `Cosinor` as a thin layer on it, not a cosinor-only class. Multiple regressions will come up in other problems and studies with different predictors; neural networks are one complex application.
 2. Report Halberg \(\phi = \mathrm{atan2}(-b_2, b_1)\) as `Acrophase`, with peak clock time beside it?
 3. **Decided 2027-01-01.** Hours only. `Cosinor` takes plain `double` time in hours within \([0, \tau)\) plus the period \(\tau\). No `DateTime`, `DateTimeOffset`, time-zone, DST, location or clock logic in the library. The client supplies solar-hour times (§5.4).
 4. Point-storing type only, or also a sums-only `FromSums` in the first release?
