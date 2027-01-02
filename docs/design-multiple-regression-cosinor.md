@@ -1,6 +1,6 @@
 # Design: multiple linear regression and a cosinor layer
 
-Status: design note only. No library code. Target: `LinearRegression.Pvalues` 2.4.1 (`net10.0`). Implementation, README, `docs/MATH.md`, and `docs/API-MAP.md` are out of scope until Jill accepts a scope.
+Status: design note only. No library code. Target: `LinearRegression.Pvalues` 2.4.1 (`net10.0`). Jill accepted the first-release scope on 2027-01-01. Implementation, README, `docs/MATH.md`, and `docs/API-MAP.md` stay out of this note.
 
 Two requests meet here.
 
@@ -27,6 +27,14 @@ A cosinor with known period is ordinary least squares on two constructed predict
 
 **Decided 2027-01-01.** The package description keeps "bivariate" and adds multiple regression as a second type. Do not want to abandon my roots just yet. Intended wording, not applied in this commit: keep the current csproj `<Description>` opening "Bivariate (x, y) linear regression for .NET" and the README opening "a small, dependency-light C# library for bivariate (x, y) linear regression", and add that the package also provides multiple regression as a second type. The csproj and README stay unchanged here.
 
+**Decided 2027-01-01.** Point storing only for this pass; no `FromSums` constructor. All the bells and whistles eventually, but they are not needed yet.
+
+**Decided 2027-01-01.** The first release includes residuals, leverage (hat values) and Cook's distance.
+
+**Decided 2027-01-01.** First-release inference also includes the mean-response confidence interval and the prediction interval at a new predictor vector, the public coefficient covariance \(\mathrm{Cov}(\mathbf{b}) = s^2 (X'X)^{-1}\), the Durbin–Watson statistic as a diagnostic only, internally and externally studentized residuals, and a Cosinor cycle-coverage diagnostic. VIF is deferred (§4, §5.5).
+
+**Decided 2027-01-01.** Client time guidance: the default hour is local clock time (UTC plus the reading's recorded offset). Solar time is optional, and only when location is known. The library still has no time logic (§5.4).
+
 Why this is the smallest thing that serves both requests:
 
 - Cosinor-only would leave Keto_Cta composing dummy columns by hand or leaving the library. The added-variable note already shows that a two-predictor slope can be recovered from three bivariate fits, with a degrees-of-freedom correction. That construction does not give the intercept SE of the plane, the overall \(F\), AICc with the extra slope counted, or a clean path to three or more predictors, a dummy, and a product column.
@@ -35,7 +43,7 @@ Why this is the smallest thing that serves both requests:
 
 `k` is fixed at construction so `Add` / `Dec` / `Merge` know the width of the sums. A mismatched width throws `ArgumentException` (structural misuse, same class as mismatched span lengths). Ordinary bad data returns NaN.
 
-Out of scope: mixed-effects models, formula parsers, automatic dummy coding, plotting, period search, population-mean inference as a library type, and any change to `StackedRegression`.
+Out of scope for the first release: mixed-effects models, formula parsers, automatic dummy coding, plotting, period search, population-mean inference as a library type, `FromSums`, VIF, and any change to `StackedRegression`.
 
 ### 1.1 Why mixed effects stay out
 
@@ -60,7 +68,7 @@ X'y,\qquad
 y'y.
 \]
 
-Here \(X\) is \(n \times (k+1)\) with a leading column of ones. \(X'X\) is therefore \((k+1)\times(k+1)\). These four quantities determine the OLS coefficients, RSS, \(R^2\), and the Gaussian likelihood. They add under `Merge`. They are the natural `FromSums` payload.
+Here \(X\) is \(n \times (k+1)\) with a leading column of ones. \(X'X\) is therefore \((k+1)\times(k+1)\). These four quantities determine the OLS coefficients, RSS, \(R^2\), and the Gaussian likelihood. They add under `Merge`. A later `FromSums` constructor could take them; that constructor is not in the first release.
 
 Centred, matching the library's Welford path:
 
@@ -73,7 +81,7 @@ C_{yy}.
 
 \(C_{xx}\) is the matrix of co-moments \(\sum_i (x_{ij}-\bar x_j)(x_{il}-\bar x_l)\). The slope equations are \(C_{xx}\mathbf{b} = \mathbf{c}_{xy}\), and the intercept is \(\bar y - \mathbf{b}'\bar{\mathbf{x}}\). RSS is \(C_{yy} - \mathbf{b}'\mathbf{c}_{xy}\).
 
-**Recommendation.** Stream the centred moments (multivariate Welford, Chan pairwise merge, reverse Welford for `Dec`), and accumulate the raw Gram sums alongside for inspection and for a `FromSums` constructor. Solve from the centred moments. Cosinor columns lie in \([-1,1]\), so their raw Gram matrix is well scaled; \(y\) may still sit far from zero (a glucose series near 100 mg/dL, or a shifted laboratory value). Keto_Cta predictors can sit far from zero on their own. The bivariate library already treats that as the reason Welford exists. The same reason applies here.
+**Recommendation.** Stream the centred moments (multivariate Welford, Chan pairwise merge, reverse Welford for `Dec`), and accumulate the raw Gram sums alongside for inspection. A `FromSums` constructor is deferred. Solve from the centred moments. Cosinor columns lie in \([-1,1]\), so their raw Gram matrix is well scaled; \(y\) may still sit far from zero (a glucose series near 100 mg/dL, or a shifted laboratory value). Keto_Cta predictors can sit far from zero on their own. The bivariate library already treats that as the reason Welford exists. The same reason applies here.
 
 A scratch check on the worked cosinor series of §9, with \(10^8\) added to every \(y\): statsmodels still recovered RSS \(0.00718333336\), while the raw identity \(y'y - \mathbf{b}'X'y\) returned \(-48\). Centred moments are what keep RSS defined after that shift.
 
@@ -93,7 +101,7 @@ C_{xx} \leftarrow C_{xx} + \boldsymbol{\delta}\,(\mathbf{z} - \bar{\mathbf{x}})'
 
 and the same pattern for \(\bar y\), \(\mathbf{c}_{xy}\) and \(C_{yy}\). The first row sets the means to that row and the co-moments to zero. A non-finite coordinate poisons the fit: later statistics are NaN, nothing throws.
 
-**Dec** reverses those updates. On a point-storing instance, `Dec` of a row that is not stored is a no-op. On a sums-only instance, `Dec` of a row that was never added still subtracts, as `Regression.Dec` does today.
+**Dec** reverses those updates. On the first-release point-storing instance, `Dec` of a row that is not stored is a no-op. A later sums-only instance could keep the `Regression.Dec` rule that a row never added still subtracts.
 
 **Merge** of left \(L\) and right \(R\), both with the same \(k\):
 
@@ -189,7 +197,53 @@ F = \frac{(\mathrm{RSS}_{\mathrm{red}} - \mathrm{RSS}_{\mathrm{full}})/q}{\mathr
 
 When \(q = 1\) this \(F\) equals the square of the full model's \(t\) for that coefficient. AIC / AICc / BIC rank the same pair when both fits share the rows; the partial \(F\) is the hypothesis test. `DeltaAic` still needs the identical-row check. A helper can take two `MultipleRegression` instances and return NaN when \(n\) differs, \(k\) is not nested, or stored rows differ.
 
-Mean-response and prediction intervals at a new predictor vector \(\mathbf{z}_0\) follow the usual hat-matrix formulas with \(\mathrm{df} = n-k-1\). They are useful to Keto_Cta and cheap once \((X'X)^{-1}\) exists. Residuals, leverage and Cook's distance need stored rows; they can ship with the point-storing type, using \(p = k+1\) in Cook's distance.
+**Decided 2027-01-01.** Mean-response and prediction intervals ship in the first release. Let \(\mathbf{x}_0 = (1, \mathbf{z}_0')'\) be the new predictor vector with its intercept coordinate, and \(\hat y_0 = \mathbf{x}_0'\hat{\mathbf{b}}\). With \(\mathrm{df} = n-k-1\),
+
+\[
+\hat y_0 \pm t_{1-\alpha/2,\, n-k-1}\, s \sqrt{\mathbf{x}_0'(X'X)^{-1}\mathbf{x}_0}
+\]
+
+is the mean-response confidence interval, and
+
+\[
+\hat y_0 \pm t_{1-\alpha/2,\, n-k-1}\, s \sqrt{1 + \mathbf{x}_0'(X'X)^{-1}\mathbf{x}_0}
+\]
+
+is the prediction interval for a new observation. Both use \(\mathbf{x}_0'(X'X)^{-1}\mathbf{x}_0\). They serve MetabolicGames `DESIGN.md`'s mean-response and prediction-interval need, and they are the same hat-matrix intervals Keto_Cta can use. They are NaN when inference is undefined or the confidence level is outside \((0,1)\).
+
+**Decided 2027-01-01.** The first release exposes the coefficient covariance
+
+\[
+\mathrm{Cov}(\mathbf{b}) = s^2 (X'X)^{-1}.
+\]
+
+The acrophase delta-method SEs and the Bingham ellipse already use the \((b_1, b_2)\) block of that matrix internally. Making the full matrix public lets a caller form any linear contrast without recomputing \((X'X)^{-1}\).
+
+**Decided 2027-01-01.** Residuals, leverage and Cook's distance ship with the point-storing type. For stored row \(i\), with \(\mathbf{x}_i = (1, \mathbf{z}_i')'\) and residual \(e_i = y_i - \mathbf{x}_i'\hat{\mathbf{b}}\),
+
+\[
+h_i = \mathbf{x}_i'(X'X)^{-1}\mathbf{x}_i,\qquad
+r_i = \frac{e_i}{s\sqrt{1-h_i}},\qquad
+D_i = \frac{r_i^2}{k+1}\cdot\frac{h_i}{1-h_i}.
+\]
+
+\(h_i\) is the leverage (hat value). \(r_i\) is the internally studentized residual, matching the bivariate library. The externally studentized residual is trivial from that leverage and the internal residual:
+
+\[
+t_i = r_i \sqrt{\frac{n-k-2}{n-k-1-r_i^2}}.
+\]
+
+The first release reports both. \(D_i\) uses \(p = k+1\). When \(h_i = 1\), the studentized residuals and Cook's distance are NaN.
+
+**Decided 2027-01-01.** The Durbin–Watson statistic on residuals in input order is a diagnostic only; there is no p-value:
+
+\[
+d = \frac{\sum_{i=2}^{n}(e_i - e_{i-1})^2}{\sum_{i=1}^{n} e_i^2}.
+\]
+
+Several readings per day form a time series. Serial correlation makes the usual OLS standard errors too small. The library reports \(d\) and does not adjust the SEs.
+
+**Deferred.** VIF is not in the first release. MetabolicGames wanted it because one participant's readings cluster in the morning, so \(\cos\) and \(\sin\) are far from orthogonal. The condition-number part of the Cosinor coverage diagnostic (§5.5) partly covers that.
 
 ## 5. Cosinor derived quantities
 
@@ -290,7 +344,15 @@ Zero-amplitude test, \(H_0: b_1 = b_2 = 0\): the overall \(F\) of the two-predic
 
 **Decided 2027-01-01.** `Cosinor` takes plain `double` time \(t\) in hours within \([0, \tau)\) plus the period \(\tau\). The library has no `DateTime`, `DateTimeOffset`, time-zone, DST, location or clock logic.
 
-**Client responsibilities.** The client (for example MetabolicGames) owns time. It keeps timestamps as .NET `DateTimeOffset`, which preserves the UTC offset that exports such as Keto-Mojo carry (`DateTime` can silently drop that offset). Before calling the library, the client converts each reading, with the location where it was taken, to local solar time: solar hour = UTC hour + longitude/15 (east positive) + equation of time (about \(\pm 16\) min). Mean solar time omits the equation of time. Circadian rhythm entrains to the solar day, so the phase is solar rather than sidereal: a sidereal day is about 23 h 56 m 4 s, so a sidereal phase drifts about 4 min/day against the body clock.
+**Client responsibilities.** The client (for example MetabolicGames) owns time. It keeps timestamps as .NET `DateTimeOffset`, which preserves the UTC offset that exports such as Keto-Mojo carry (`DateTime` can silently drop that offset). The default hour passed to the library is local clock time: UTC hour plus the reading's recorded offset. MetabolicGames does not collect participant location, Keto-Mojo exports carry none, and Soto-Mota et al. 2026 used local clock time, so comparisons stay in clock time. Solar time is optional, and only when location is known: solar hour = UTC hour + longitude/15 (east positive) + equation of time (about \(\pm 16\) min). Mean solar time omits the equation of time. Circadian rhythm entrains to the solar day, so a solar phase is solar rather than sidereal: a sidereal day is about 23 h 56 m 4 s, so a sidereal phase drifts about 4 min/day against the body clock. The library still has no time logic.
+
+### 5.5 Cycle-coverage diagnostic
+
+**Decided 2027-01-01.** `Cosinor` reports a cycle-coverage diagnostic. When the Cholesky solve fails or \(n < k+1\), every coverage field is NaN. Otherwise the library reports the largest circular phase gap in the observed hours, in hours and as a fraction of \(\tau\), and the condition number of the centred cosine and sine columns. Callers choose their own cutoff. The library does not pick a threshold.
+
+Sort the observed hours \(t_{(1)} \le \cdots \le t_{(n)}\) in \([0, \tau)\). The circular gaps are \(t_{(i+1)} - t_{(i)}\) and the wrap-around gap \(t_{(1)} + \tau - t_{(n)}\). The reported gap is the largest of those, and the fraction is that gap divided by \(\tau\).
+
+The condition number is the 2-norm condition number of the \(n \times 2\) matrix whose columns are the centred cosine and sine values. A large gap or a large condition number means the cycle is poorly covered. An ill-posed case is a weekly bin with only morning readings: the hours sit on a short arc, \(\cos\) and \(\sin\) are far from orthogonal, and both diagnostics are large. The fit may still be defined; the diagnostic tells the caller that, and the caller decides whether to use it.
 
 `Cosinor.Add` stores \(t\) and \(y\), converts \(t\) to the two columns, and adds that row to the underlying `MultipleRegression`.
 
@@ -310,9 +372,9 @@ Per-participant fits are separate `Cosinor` objects. Merging the raw series is t
 
 New types get their own `schemaVersion` 1, camelCase, NaN as `null`. Sums are not written. Reload rebuilds the sums from the stored rows, matching AGENTS.md.
 
-`MultipleRegression` writes `schemaVersion`, `predictorCount`, `rows` (each row: `x` array of length \(k\), and `y`), and optional `ids`. A sums-only instance writes empty `rows` and does not round-trip, the same rule as `RegressionPvalue.FromSums`.
+`MultipleRegression` writes `schemaVersion`, `predictorCount`, `rows` (each row: `x` array of length \(k\), and `y`), and optional `ids`. The first release stores rows, so `rows` is the fit. A later sums-only instance would write empty `rows` and would not round-trip, the same rule as `RegressionPvalue.FromSums`.
 
-`Cosinor` writes `schemaVersion`, `period`, and `points` of `(t, y)`, with \(t\) the hour value the client supplied. It does not need to store the cosine and sine columns: reload rebuilds them from \(t\) and \(\tau\). A cosinor therefore stores points. A sums-only cosinor would have to store the constructed columns or the raw Gram matrix; that is a later `FromSums` on the underlying multiple regression, not a second JSON shape. Time stamps, offsets, zones and locations stay with the client and are not part of that document.
+`Cosinor` writes `schemaVersion`, `period`, and `points` of `(t, y)`, with \(t\) the hour value the client supplied. It does not need to store the cosine and sine columns: reload rebuilds them from \(t\) and \(\tau\). A cosinor therefore stores points. A later sums-only cosinor would have to store the constructed columns or the raw Gram matrix; that is not in the first release. Time stamps, offsets, zones and locations stay with the client and are not part of that document.
 
 Existing `RegressionPvalue` JSON stays `schemaVersion` 1 and is untouched.
 
@@ -345,6 +407,9 @@ Implementation tests, when code is written:
 - Interaction example below: coefficients, pooled SE, partial \(F\), and equality of RSS with the two bivariate fits.
 - Baseline-adjusted example below.
 - Cosinor example below: \(M\), \(b_1\), \(b_2\), \(A\), \(\phi\), peak time, SEs, zero-amplitude \(F\), \(\ell\), AIC with \(k_{\mathrm{AIC}}=4\).
+- Mean-response and prediction intervals at a new \(\mathbf{x}_0\), and the public \(\mathrm{Cov}(\mathbf{b})\).
+- Residuals, leverage, internally and externally studentized residuals, Cook's distance, and Durbin–Watson in input order.
+- Cosinor cycle coverage: largest circular gap and centred cos/sin condition number; NaN when Cholesky fails or \(n < k+1\); a morning-only cluster reports a large gap and a large condition number, with no library cutoff.
 - Merge of a split sample equals the union fit, raw and centred.
 - All samples at one clock time: every inferential field NaN, nothing thrown.
 - \(n = k+1\): coefficients may exist; SEs and tests NaN.
@@ -479,14 +544,20 @@ public sealed class MultipleRegression
     public (double Fit, double Lower, double Upper) PredictionInterval(
         ReadOnlySpan<double> x, double confidenceLevel = 0.95);
 
-    public static MultipleRegression FromSums(
-        int predictorCount, double n, /* X'X, X'y, y'y */);
+    // Cov(b) = s^2 (X'X)^{-1}. Index -1 is the intercept; 0 .. k-1 are the slopes.
+    public double CoefficientCovariance(int i, int j);
+
+    public IReadOnlyList<MultipleResidualPoint> Residuals();
+    public double DurbinWatson { get; }           // diagnostic only; no p-value
+
+    public string ToJson();
+    public static MultipleRegression FromJson(string json);
 }
 
-public sealed class MultipleRegressionPvalue : MultipleRegression
-{
-    // Stores rows, optional ids, residuals, ToJson / FromJson, schemaVersion 1.
-}
+public readonly record struct MultipleResidualPoint(
+    double[] X, double Y, double Fit, double Residual,
+    double Standardized, double Studentized, double StudentizedExternal,
+    double Leverage, double CooksDistance);
 
 public readonly record struct NestedModelTest(
     double FStatistic, double Df1, double Df2, double PValue,
@@ -519,6 +590,10 @@ public sealed class Cosinor
     public double RhythmFStatistic { get; }      // zero-amplitude F
     public double RhythmPValue { get; }
 
+    public double LargestPhaseGapHours { get; }  // NaN if Cholesky fails or n < k+1
+    public double LargestPhaseGapFraction { get; } // gap / Period
+    public double CosSinConditionNumber { get; } // centred cos/sin columns
+
     public string ToJson();
     public static Cosinor FromJson(string json);
 }
@@ -526,18 +601,22 @@ public sealed class Cosinor
 
 `Merge` of two `Cosinor` instances requires the same period. Hours are the values the client supplied; merge does not convert time.
 
-A first release can ship `MultipleRegression` with stored rows (inference needs RSS from the moments, and JSON needs the rows) and treat a sums-only constructor as the `FromSums` path. Cosinor stores `(t, y)`.
+The first release ships point-storing `MultipleRegression` (inference needs RSS from the moments, residuals need the rows, and JSON needs the rows). There is no `FromSums` constructor in this pass. Cosinor stores `(t, y)`. VIF is deferred.
 
-## 11. Open questions for Jill
+## 11. Decisions
+
+No open questions remain.
 
 1. **Decided 2027-01-01.** Accept `MultipleRegression` with \(k\) predictors fixed at construction, and `Cosinor` as a thin layer on it, not a cosinor-only class. Multiple regressions will come up in other problems and studies with different predictors; neural networks are one complex application.
 2. **Decided 2027-01-01.** Report the Halberg acrophase \(\phi = \mathop{\mathrm{atan2}}(-b_2, b_1)\) as `Acrophase`, with the peak clock time reported beside it. Halberg acrophase, peak clock time.
-3. **Decided 2027-01-01.** Hours only. `Cosinor` takes plain `double` time in hours within \([0, \tau)\) plus the period \(\tau\). No `DateTime`, `DateTimeOffset`, time-zone, DST, location or clock logic in the library. The client supplies solar-hour times (§5.4).
-4. Point-storing type only, or also a sums-only `FromSums` in the first release?
-5. Residuals, leverage and Cook's distance in the first multiple-regression release, or coefficients and tests first?
+3. **Decided 2027-01-01.** Hours only. `Cosinor` takes plain `double` time in hours within \([0, \tau)\) plus the period \(\tau\). No `DateTime`, `DateTimeOffset`, time-zone, DST, location or clock logic in the library. The client supplies local clock hours by default, and solar hours only when location is known (§5.4).
+4. **Decided 2027-01-01.** Point storing only for this pass; no `FromSums` constructor. All the bells and whistles eventually, but they are not needed yet.
+5. **Decided 2027-01-01.** The first release includes residuals, leverage (hat values) and Cook's distance.
 6. **Decided 2027-01-01.** Caller-built columns only. No dummy-variable generation helper, no interaction-term generation helper, and no automatic categorical-variable expansion. `MultipleRegression` accepts caller-supplied design columns.
 7. **Decided 2027-01-01.** Population-mean cosinor is deferred to a caller-side note. No averaging helper in the library. Individual fits estimate each subject's MESOR, amplitude and acrophase; population-mean cosinor estimates population-level rhythm parameters by averaging the per-subject linear coefficients and deriving amplitude and acrophase from those means (§6).
 8. **Decided 2027-01-01.** Keep "bivariate" in the package description and add multiple regression as a second type. Do not want to abandon my roots just yet. Intended wording is noted in §1; the csproj and README are unchanged in this commit.
+
+Also accepted for the first release on 2027-01-01: mean-response and prediction intervals at a new predictor vector; public \(\mathrm{Cov}(\mathbf{b}) = s^2 (X'X)^{-1}\); Durbin–Watson as a diagnostic only; internally and externally studentized residuals; and the Cosinor cycle-coverage diagnostic. VIF is deferred.
 
 ## References
 
